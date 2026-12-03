@@ -32,12 +32,12 @@
 .social-action { justify-self: end; font-size: .875rem; }
 .sharing-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .sharing-card small { display: block; margin-top: 4px; }
-.social-history.panel { padding-block: 10px; }
-.social-history summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
-.social-history summary::-webkit-details-marker { display: none; }
-.social-history summary span { width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 3px 4px 0; }
-.social-history[open] summary span { transform: rotate(225deg); margin-top: 8px; }
-.social-history .activity { overflow-wrap: anywhere; }
+.collapsible-panel.panel { padding-block: 10px; }
+.collapsible-panel summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+.collapsible-panel summary::-webkit-details-marker { display: none; }
+.collapsible-panel summary .panel-chevron { width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 3px 4px 0; }
+.collapsible-panel[open] summary .panel-chevron { transform: rotate(225deg); margin-top: 8px; }
+.collapsible-panel .activity { overflow-wrap: anywhere; }
 @media (max-width: 380px) {
   .friend-identity { grid-template-columns: minmax(0, 1fr); }
   .sharing-card { grid-template-columns: minmax(0, 1fr); }
