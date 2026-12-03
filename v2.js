@@ -38,11 +38,12 @@ function profilePage(){const xp=total(),level=Math.floor(Math.sqrt(xp/100))+1;re
 function showHelp(){const dialog=$('#editor');dialog.innerHTML=`<p class="eyebrow">Help</p><h2>How Katheko works</h2><div class="help-document"><h3>The basic rhythm</h3><p>Log a habit on the day you complete it. Build habits mark an action done; break habits mark a day you successfully avoided the behaviour. Weekly targets are the main measure of consistency.</p><h3>Days, weeks and months</h3><p>Weeks run Monday–Sunday. Monthly targets include eligible days and scheduled target changes. Future days never count as complete, and changing the visible period does not change your data.</p><h3>Points</h3><p><strong>+10</strong> for a logged day and <strong>+30</strong> when a weekly target is met. Undoing a log recalculates points. Earlier V1 seasons, loops, notes and XP remain in your account export.</p><h3>Friends and privacy</h3><p>Friends only see habits you explicitly share. They can suggest corrections, but you decide whether to apply them. Stop sharing removes access without deleting your habit.</p><h3>Archived habits</h3><p>Archiving preserves a habit and its history. Restore it whenever you need it. Permanent deletion is only available from Archived habits and cannot be undone.</p></div><div class="toolbar foot">${btn('Close','close','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div>`;dialog.showModal();}
 function auth(){if(recovery)return `<div class="auth"><h1>Choose a new password.</h1><form class="form" data-form="password"><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><button class="primary">Update password</button></form></div>`;return `<div class="auth"><div class="brand">katheko<span>.</span></div><p class="eyebrow">Small actions. Stronger together.</p><h1>${authMode==='signup'?'Start with one habit.':'Welcome back.'}</h1><form class="form" data-form="auth">${authMode==='signup'?'<label>Name<input name="name" required maxlength="80" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="${authMode==='signup'?'8':'1'}" autocomplete="${authMode==='signup'?'new-password':'current-password'}"></label><button class="primary">${authMode==='signup'?'Create account':'Sign in'}</button><p role="alert" id="autherror" class="error"></p></form><div class="foot">${btn(authMode==='signup'?'Already have an account?':'Create an account','auth-mode','','quiet')}${btn('Forgot password?','recover','','quiet')}</div></div>`;}
 const tutorialSteps = [
-  ['Habits', 'Start with one habit', 'Choose + Habit, pick Build a habit or Break a habit, then set a weekly target. Use Edit to change or archive a habit. Target changes take effect the following Monday.'],
-  ['Habits', 'Log a day', 'Tick a day when you do a build habit or go without a break habit. Tap again to undo. Switch between Day, Week and Month and use the arrows to review your history.'],
-  ['Social', 'Share with a friend', 'Find a friend by name and send a request. After they accept, choose a habit to share. Friends can review shared weeks and suggest corrections for you to approve. Track together gives you your own copy with separate progress.'],
-  ['Analytics', 'Review your progress', 'Switch between Week and Month to review daily activity and see how each habit is progressing towards its target.'],
-  ['Profile', 'Find your settings and help', 'See your habit points and level, change your timezone or export your data. Replay this tutorial from Help at the bottom of Profile.']
+  ['Habits', 'Choose a habit', 'Open <strong>Habits</strong>. Tap the button at the top.', [['+ Habit', 'Open the form for a new habit.']]],
+  ['Habits', 'Set it up', 'Choose a name and set a weekly goal.', [['Habit name', 'Read 20 minutes'], ['Build a habit', 'Do something more often.'], ['Break a habit', 'Go without something.'], ['Days per week', 'Try 3 days. Then tap Save habit.']]],
+  ['Habits', 'Try logging a day', 'Tap the circle to mark today. Tap it again to undo.', []],
+  ['Social', 'Share with a friend', 'Open <strong>Social</strong> and search for a friend.', [['Connect', 'Send them a request.'], ['Share', 'Once they accept, choose which habit they can see.']]],
+  ['Analytics', 'See your progress', 'Open <strong>Analytics</strong> to see how close you are to your goal.', [['Week or Month', 'Choose how much time to look at.'], ['Read 20 minutes', '2 of 3 days logged.']]],
+  ['Profile', 'Find help again', 'Open <strong>Profile</strong> and look for <strong>Help</strong>.', [['Replay tutorial', 'Start these steps again whenever you need them.']]]
 ];
 let tutorial = null;
 
@@ -63,11 +64,17 @@ function showTutorial(firstRun = false) {
 
 function renderTutorial(focus = '#tutorial-title') {
   const { dialog, step, checked, firstRun, saving } = tutorial;
-  const [section, title, description] = tutorialSteps[step];
+  const [section, title, instruction, cues] = tutorialSteps[step];
   const last = step === tutorialSteps.length - 1;
-  const sample = step === 1 ? `<div class="row tutorial-example"><div><strong>Read 20 minutes</strong><small class="muted">Sample habit</small></div>${btn(checked ? '✓ Logged' : 'Log a day', 'tutorial-sample', `aria-pressed="${checked}"`, checked ? 'selected' : '')}</div>` : '';
+  const practice = step === 2;
+  const progress = section === "Analytics" ? '<div class="bar" aria-hidden="true"><i style="width:67%"></i></div>' : "";
+  const visual = practice
+    ? `<div class="row"><div><strong>Read 20 minutes</strong><small>Today</small></div>${btn(checked ? '✓' : '○', 'tutorial-sample', `aria-label="Mark sample habit for today" aria-pressed="${checked}"`, checked ? 'selected' : '')}</div><p class="hint" role="status">${checked ? 'Marked for today.' : 'No tick for today.'}</p>`
+    : `<dl>${cues.map(([label, detail]) => `<dt>${label}</dt><dd>${detail}</dd>`).join('')}</dl>${progress}`;
   dialog.innerHTML = `<p class="eyebrow">${section} · ${step + 1} of ${tutorialSteps.length}</p>
-    <h2 id="tutorial-title" tabindex="-1" autofocus>${title}</h2><p>${description}</p>${sample}
+    <h2 id="tutorial-title" tabindex="-1" autofocus>${title}</h2>
+    <p>${instruction}</p>
+    <div class="tutorial-example"><small class="muted">${practice ? 'Practice only' : 'Example screen'}</small>${visual}</div>
     <div class="toolbar foot">
       ${step ? btn('Back', 'tutorial-back') : ''}
       ${last ? btn('Add a habit', 'tutorial-add', '', 'primary') + btn('Done', 'tutorial-done') : btn('Next', 'tutorial-next', '', 'primary')}

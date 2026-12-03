@@ -11,3 +11,9 @@
 .help-document{max-height:min(60vh,640px);overflow:auto;padding-right:8px}
 .help-document h3{margin:24px 0 6px;color:var(--lime)}
 .help-document p{margin:0;line-height:1.65;color:var(--muted)}
+
+.tutorial-example > small:first-child { margin: 0 0 12px; }
+.tutorial-example dl { display: grid; gap: 6px; margin: 0; }
+.tutorial-example dt { justify-self: start; border: 1px solid var(--accent); border-radius: 8px; padding: 4px 8px; color: var(--accent); font-weight: 600; }
+.tutorial-example dd { margin: 0 0 6px; color: var(--muted); }
+.tutorial [data-do="tutorial-sample"] { min-width: 48px; font-size: 22px; }
