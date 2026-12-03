@@ -17,3 +17,28 @@
 .tutorial-example dt { justify-self: start; border: 1px solid var(--accent); border-radius: 8px; padding: 4px 8px; color: var(--accent); font-weight: 600; }
 .tutorial-example dd { margin: 0 0 6px; color: var(--muted); }
 .tutorial [data-do="tutorial-sample"] { min-width: 48px; font-size: 22px; }
+
+.social-cards { display: grid; gap: 10px; margin-top: 14px; }
+.social-card { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; align-items: center; gap: 12px; }
+.friend-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .65fr); }
+.friend-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
+.friend-identity .avatar { width: 34px; height: 34px; font-size: 12px; }
+.social-card h3, .sharing-card small { overflow-wrap: anywhere; }
+.friend-score { display: grid; gap: 6px; }
+.friend-score dl { margin: 0; display: grid; gap: 4px; font-size: .81rem; }
+.friend-score dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: baseline; }
+.friend-score dt { color: var(--muted); }
+.friend-score dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.social-action { justify-self: end; font-size: .875rem; }
+.sharing-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.sharing-card small { display: block; margin-top: 4px; }
+.social-history.panel { padding-block: 10px; }
+.social-history summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+.social-history summary::-webkit-details-marker { display: none; }
+.social-history summary span { width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 3px 4px 0; }
+.social-history[open] summary span { transform: rotate(225deg); margin-top: 8px; }
+.social-history .activity { overflow-wrap: anywhere; }
+@media (max-width: 380px) {
+  .friend-identity { grid-template-columns: minmax(0, 1fr); }
+  .sharing-card { grid-template-columns: minmax(0, 1fr); }
+}
