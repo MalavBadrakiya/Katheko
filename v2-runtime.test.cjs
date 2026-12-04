@@ -138,15 +138,15 @@ test('Social and Analytics start with independently collapsed sections', async (
   const a = app();
   for (const [view, keys] of [
     ['social', ['circle-updates', 'friends', 'incoming-shares', 'outgoing-shares', 'edit-history']],
-    ['analytics', ['progress', 'targets', 'daily-activity']]
+    ['analytics', ['targets', 'daily-activity']]
   ]) {
     await click(a, 'nav', {view});
     for (const key of keys) {
       assert.ok(a.root.innerHTML.includes('data-panel="' + key + '"><summary>'), key);
     }
   }
-  a.root.querySelectorAll = () => [{dataset:{panel:'progress'},open:true}];
+  a.root.querySelectorAll = () => [{dataset:{panel:'targets'},open:true}];
   await click(a, 'mode', {mode:'month'});
-  assert.match(a.root.innerHTML, /data-panel="progress" open><summary><h2>Monthly progress/);
-  assert.match(a.root.innerHTML, /data-panel="targets"><summary>/);
+  assert.match(a.root.innerHTML, /<section class="panel analytics-progress"><h2>Monthly progress/);
+  assert.match(a.root.innerHTML, /data-panel="targets" open><summary>/);
 });

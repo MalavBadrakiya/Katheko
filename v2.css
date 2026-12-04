@@ -42,3 +42,6 @@
   .friend-identity { grid-template-columns: minmax(0, 1fr); }
   .sharing-card { grid-template-columns: minmax(0, 1fr); }
 }
+
+.analytics-progress .stats { margin: 14px 0 0; }
+.collapsible-panel .activity .badge { display: inline-block; margin-top: 5px; }
