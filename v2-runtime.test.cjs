@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
-function app(preview=true,db){const root={innerHTML:'',focus(){},remove(){},querySelectorAll:()=>[]},editor={innerHTML:'',showModal(){this.open=true},close(){this.open=false}},events={},dialogs=[];const body={append:dialog=>dialogs.push(dialog)};const context=vm.createContext({KathekoCore:require('./v2-core'),crypto,console,navigator:{},Date,setTimeout,clearTimeout,setInterval:()=>0,Blob,URL,window:{KATHEKO_PREVIEW:preview,supabase:{createClient:()=>db}},SUPABASE_URL:'test',SUPABASE_KEY:'test',document:{body,activeElement:body,querySelector:selector=>selector==='#editor'?editor:root,addEventListener:(k,f)=>events[k]=f,createElement:()=>({innerHTML:'',addEventListener(){},setAttribute(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[],showModal(){this.open=true},close(){this.open=false},remove(){dialogs.splice(dialogs.indexOf(this),1)}})},confirm:()=>true});vm.runInContext(fs.readFileSync(__dirname+'/v2.js','utf8'),context);return{root,events,dialogs,editor};}
+function app(preview=true,db,location){const root={innerHTML:'',focus(){},remove(){},querySelectorAll:()=>[]},editor={innerHTML:'',showModal(){this.open=true},close(){this.open=false}},events={},dialogs=[];const body={append:dialog=>dialogs.push(dialog)};const context=vm.createContext({KathekoCore:require('./v2-core'),crypto,console,location,navigator:{},Date,setTimeout,clearTimeout,setInterval:()=>0,Blob,URL,URLSearchParams,window:{KATHEKO_PREVIEW:preview,supabase:{createClient:()=>db}},SUPABASE_URL:'test',SUPABASE_KEY:'test',document:{body,activeElement:body,querySelector:selector=>selector==='#editor'?editor:root,addEventListener:(k,f)=>events[k]=f,createElement:()=>({innerHTML:'',addEventListener(){},setAttribute(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[],showModal(){this.open=true},close(){this.open=false},remove(){dialogs.splice(dialogs.indexOf(this),1)}})},confirm:()=>true});vm.runInContext(fs.readFileSync(__dirname+'/v2.js','utf8'),context);return{root,events,dialogs,editor};}
 test('preview renders four routes and three periods',async()=>{const a=app();assert.match(a.root.innerHTML,/Make today count/);for(const view of ['analytics','social','profile','habits']){await a.events.click({target:{closest:()=>({dataset:{do:'nav',view}})}});assert.ok(a.root.innerHTML.includes('class="shell"'));assert.ok(!a.root.innerHTML.includes('undefined'));}for(const mode of ['day','week','month']){await a.events.click({target:{closest:()=>({dataset:{do:'mode',mode}})}});assert.match(a.root.innerHTML,/Read 20 minutes/);}});
 test('shared history moves back and returns to current week independently of habit mode',async()=>{const a=app();const click=async action=>a.events.click({target:{closest:()=>({dataset:{do:action}})}});await a.events.click({target:{closest:()=>({dataset:{do:'nav',view:'social'}})}});const dates=()=>[...a.root.innerHTML.matchAll(/data-date="(\d{4}-\d{2}-\d{2})"/g)].map(x=>x[1]);const current=dates();assert.equal(current.length,7);await click('shared-previous');assert.equal(require('./v2-core').day(current[0])-require('./v2-core').day(dates()[0]),7);await click('shared-today');assert.deepEqual(dates(),current);assert.match(a.root.innerHTML,/Mark seen/);await click('seen');assert.doesNotMatch(a.root.innerHTML,/Mark seen/);});
 test('failed reads never save blank state',async()=>{let writes=0;const db={auth:{getSession:async()=>({data:{session:{user:{id:'real'}}}})},from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({error:{message:'offline'}})}),rpc:()=>{writes++;}};const a=app(false,db);await new Promise(r=>setTimeout(r,10));assert.equal(writes,0);assert.match(a.root.innerHTML,/No changes have been saved/);});
@@ -149,4 +149,23 @@ test('Social and Analytics start with independently collapsed sections', async (
   await click(a, 'mode', {mode:'month'});
   assert.match(a.root.innerHTML, /<section class="panel analytics-progress"><h2>Monthly progress/);
   assert.match(a.root.innerHTML, /data-panel="targets" open><summary>/);
+});
+
+test('locked Analytics cards link to the public personal support page', async () => {
+  const a = app();
+  await click(a, 'nav', {view:'analytics'});
+  assert.match(a.root.innerHTML, /Meeting notes &amp; reflections/);
+  assert.match(a.root.innerHTML, /Personalised resources &amp; tips/);
+  assert.equal((a.root.innerHTML.match(/Premium · Locked/g) || []).length, 2);
+  assert.match(a.root.innerHTML, /href="\.\/personal-support\.html"/);
+  assert.doesNotMatch(a.root.innerHTML, /Make the first step smaller/);
+});
+
+test('active support membership shows private preview content in both sections', async () => {
+  const a = app(true, null, { hash: '', search: '?support=member' });
+  await click(a, 'nav', {view:'analytics'});
+  assert.equal((a.root.innerHTML.match(/Premium · Private/g) || []).length, 2);
+  assert.match(a.root.innerHTML, /Make the first step smaller/);
+  assert.match(a.root.innerHTML, /A cue you already have/);
+  assert.doesNotMatch(a.root.innerHTML, /Premium · Locked/);
 });

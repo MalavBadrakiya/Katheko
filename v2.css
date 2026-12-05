@@ -45,3 +45,26 @@
 
 .analytics-progress .stats { margin: 14px 0 0; }
 .collapsible-panel .activity .badge { display: inline-block; margin-top: 5px; }
+
+.support-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.support-card {
+  min-width: 0;
+  border-color: #4f7049;
+  background: #17261b;
+}
+.support-card > small, .support-card a { color: #b9f478; }
+.support-card > h2 { margin-top: 8px; }
+.support-card p { color: #cbd7cf; }
+.support-entry { padding-top: 14px; margin-top: 14px; border-top: 1px solid #416045; overflow-wrap: anywhere; }
+.support-entry h3 { margin: 0; }
+.support-entry p { white-space: pre-wrap; }
+#editor [data-form="support-publish"] textarea { width: 100%; min-height: 7rem; resize: vertical; font: inherit; }
+@media (max-width: 640px) {
+  .support-grid { grid-template-columns: 1fr; }
+}

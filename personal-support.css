@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+  --background: #0c0e11;
+  --panel: #151b18;
+  --line: #344238;
+  --text: #f3f5f2;
+  --muted: #bdc8c0;
+  --green: #b9f478;
+  font-family: Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--text); line-height: 1.6; }
+a { color: var(--green); text-underline-offset: .25em; }
+a:focus-visible { outline: 2px solid var(--green); outline-offset: 5px; }
+.site-nav, .site-footer, main { width: min(69rem, 100% - 2.5rem); margin-inline: auto; }
+.site-nav, .site-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; }
+.site-nav { border-bottom: 1px solid var(--line); }
+.site-footer { border-top: 1px solid var(--line); margin-top: 4rem; }
+.wordmark { color: var(--text); font-size: 1.35rem; font-weight: 750; text-decoration: none; }
+.wordmark span, .site-kicker { color: var(--green); }
+.site-hero { display: grid; grid-template-columns: 1.8fr 1fr; align-items: end; gap: 2rem; padding-block: clamp(3rem, 8vw, 7rem); }
+.site-kicker { font-weight: 650; margin: 0 0 1rem; }
+h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -.025em; }
+h1 { font-size: clamp(2.4rem, 6vw, 5.4rem); letter-spacing: -.055em; }
+h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); }
+h3 { font-size: 1.15rem; }
+p { color: var(--muted); max-width: 64ch; }
+.site-lead { font-size: clamp(1rem, 2vw, 1.3rem); }
+.site-aside h2 { font-size: 1.35rem; }
+.site-section { margin: 0 0 3.5rem; scroll-margin-top: 2rem; }
+.site-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.3rem; }
+.site-grid-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-card { padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--panel); }
+.site-card p:last-child { margin-bottom: 0; }
+.site-member, .site-intro { border-color: #52734b; background: #17261b; }
+.site-actions { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; margin-top: 1.4rem; }
+.site-button { display: inline-block; padding: .65rem 1rem; border-radius: .5rem; background: var(--green); color: #122209; font-weight: 700; text-decoration: none; }
+.site-payment { margin: 4rem auto; max-width: 54rem; }
+.site-payment h1 { font-size: clamp(2.2rem, 5vw, 4rem); }
+.site-payment h2 { margin-top: 2rem; }
+@media (max-width: 44rem) {
+  .site-hero, .site-grid { grid-template-columns: 1fr; }
+  .site-hero { gap: 1.5rem; }
+}
