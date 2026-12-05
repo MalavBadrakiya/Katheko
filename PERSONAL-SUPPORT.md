@@ -7,7 +7,7 @@ Production baseline: [37b4cf2](https://github.com/MalavBadrakiya/Katheko/commit/
 ## First release
 
 - Analytics shows Meeting notes & reflections and Personalised resources & tips. Members read published entries for their own account. Locked cards link to the public service page.
-- Profile → Manage personal support appears only for the owner signed in with the verified, allowlisted email. Find a client by their confirmed app account email. Grant access, then publish to either section. Revoking access hides the entries. Granting access again restores them.
+- Profile → Manage personal support appears only for the owner signed in with the allowlisted email after confirming it through the app’s sign-up email link. Find a client by their confirmed app account email. Grant access, then publish to either section. Revoking access hides the entries. Granting access again restores them.
 - The free introductory meeting opens an email to Malav. The payment information page describes the three-month refund offer and leaves checkout unavailable until the price, payment flow and full terms are agreed.
 - Support entries live apart from habit data and follow account deletion through foreign keys. They do not appear in social sharing or the legacy habit-state export. The frontend never caches the support response in local storage or the service worker.
 

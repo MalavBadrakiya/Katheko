@@ -1,17 +1,25 @@
 begin;
-insert into auth.users (id, email, email_confirmed_at) values
-  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e01','support-owner-check@example.invalid', now()),
-  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e02','support-member-check@example.invalid', now()),
-  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e03','support-other-check@example.invalid', now()),
-  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e04','support-unconfirmed-check@example.invalid', null);
+insert into auth.users (id, email, email_confirmed_at, confirmation_sent_at) values
+  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e01','support-owner-check@example.invalid', now(), now() - interval '1 minute'),
+  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e02','support-member-check@example.invalid', now(), now() - interval '1 minute'),
+  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e03','support-other-check@example.invalid', now(), now() - interval '1 minute'),
+  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e04','support-unconfirmed-check@example.invalid', null, now()),
+  ('b1b8a5e4-1b97-4dc9-8f34-892ac3137e05','support-autoconfirmed-check@example.invalid', now(), null);
 insert into katheko_support_private.owner_emails values
-  ('support-owner-check@example.invalid'), ('support-unconfirmed-check@example.invalid');
+  ('support-owner-check@example.invalid'), ('support-unconfirmed-check@example.invalid'), ('support-autoconfirmed-check@example.invalid');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b1b8a5e4-1b97-4dc9-8f34-892ac3137e04',true);
 do $$
 begin
   if public.katheko_support_is_owner() then raise exception 'Unconfirmed owner'; end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub','b1b8a5e4-1b97-4dc9-8f34-892ac3137e05',true);
+do $$
+begin
+  if public.katheko_support_is_owner() then raise exception 'Owner without email challenge'; end if;
 end;
 $$;
 
