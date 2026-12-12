@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="120" viewBox="0 0 580 120">
+  <title>Kathēkō</title>
+  <g transform="translate(-70 -34) scale(.225)" fill="none" stroke="#B9F478" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="512" cy="203" r="19" fill="#B9F478" stroke="none"/>
+    <path d="M388 305h248 M388 305l-37 84c-13 29 9 57 37 57s50-28 37-57z M636 305l-37 84c-13 29 9 57 37 57s50-28 37-57z"/>
+    <path d="M512 245v156c0 43-24 60-49 80-19 15-21 31-10 42 8 8 16 5 28-4 24-17 45-31 65-30 20 0 32 12 31 25-1 16-15 24-35 21-40-5-64 16-70 41-7 28 14 55 41 57 23 2 43-15 42-38-1-19-16-33-32-31-14 1-24 11-22 24 1 10 11 17 20 14 5-2 7-5 7-10"/>
+  </g>
+  <path transform="translate(126 37)" fill="none" stroke="#E7EBE6" stroke-width="7" stroke-linecap="square" stroke-linejoin="round" d="M0 0v60m40-60L1 36m16-14 25 38 M64 60l23-60 23 60m-38-19h30 M124 0h44m-22 0v60 M190 0v60m43-60v60m-43-31h43 M295 0h-36v60h36m-36-31h33m-31-44h32 M321 0v60m40-60-39 36m16-14 25 38 M432 21v18c0 13-9 22-22 22s-22-9-22-22V21c0-13 9-22 22-22s22 9 22 22z M394-15h32"/>
+</svg>
