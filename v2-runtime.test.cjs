@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
-function app(preview=true,db,location,storage=new Map()){const root={innerHTML:'',focus(){},remove(){},querySelectorAll:()=>[]},editor={innerHTML:'',showModal(){this.open=true},close(){this.open=false}},events={},dialogs=[],notifications={innerHTML:'',showModal(){this.open=true},addEventListener(_,close){this.onclose=close},close(){this.open=false;this.onclose()}};const body={append:dialog=>dialogs.push(dialog)};const context=vm.createContext({KathekoCore:require('./v2-core'),crypto,console,location,localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},navigator:{},Date,setTimeout,clearTimeout,setInterval:()=>0,Blob,URL,URLSearchParams,window:{KATHEKO_PREVIEW:preview,supabase:{createClient:()=>db}},SUPABASE_URL:'test',SUPABASE_KEY:'test',document:{body,activeElement:body,querySelector:selector=>selector==='#editor'?editor:selector==='#notifications'?notifications:root,querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f,createElement:()=>({innerHTML:'',addEventListener(){},setAttribute(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[],showModal(){this.open=true},close(){this.open=false},remove(){dialogs.splice(dialogs.indexOf(this),1)}})},confirm:()=>true});vm.runInContext(fs.readFileSync(__dirname+'/v2.js','utf8'),context);return{root,events,dialogs,editor,notifications};}
+function app(preview=true,db,location,storage=new Map()){const root={innerHTML:'',focus(){},remove(){},querySelectorAll:()=>[]},editor={innerHTML:'',showModal(){this.open=true},close(){this.open=false}},events={},dialogs=[],verifyEmail={innerHTML:'',showModal(){this.open=true}},history={replaceState(_state,_title,path){this.path=path}},notifications={innerHTML:'',showModal(){this.open=true},addEventListener(_,close){this.onclose=close},close(){this.open=false;this.onclose()}};const body={append:dialog=>dialogs.push(dialog)};const context=vm.createContext({KathekoCore:require('./v2-core'),crypto,console,location,history,FormData:class {constructor(form){return Object.entries(form.fields)}},localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},navigator:{},Date,setTimeout,clearTimeout,setInterval:()=>0,Blob,URL,URLSearchParams,window:{KATHEKO_PREVIEW:preview,supabase:{createClient:()=>db}},SUPABASE_URL:'test',SUPABASE_KEY:'test',document:{body,activeElement:body,querySelector:selector=>selector==='#editor'?editor:selector==='#notifications'?notifications:selector==='#verify-email'?verifyEmail:root,querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f,createElement:()=>({innerHTML:'',addEventListener(){},setAttribute(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[],showModal(){this.open=true},close(){this.open=false},remove(){dialogs.splice(dialogs.indexOf(this),1)}})},confirm:()=>true});vm.runInContext(fs.readFileSync(__dirname+'/v2.js','utf8'),context);return{root,events,dialogs,editor,notifications,verifyEmail,history};}
 test('preview renders four routes and three periods',async()=>{const a=app();assert.match(a.root.innerHTML,/Make today count/);for(const view of ['analytics','social','profile','habits']){await a.events.click({target:{closest:()=>({dataset:{do:'nav',view}})}});assert.ok(a.root.innerHTML.includes('class="shell"'));assert.ok(!a.root.innerHTML.includes('undefined'));}for(const mode of ['day','week','month']){await a.events.click({target:{closest:()=>({dataset:{do:'mode',mode}})}});assert.match(a.root.innerHTML,/Read 20 minutes/);}});
 test('shared history moves independently for each friend', async () => {
   const a = app();
@@ -39,6 +39,57 @@ test('Analytics switches every period surface and excludes Day',async()=>{const 
 
 const click = (app, action, data = {}) =>
   app.events.click({target:{closest:()=>({dataset:{do:action,...data}})}});
+
+test('signup shows a verification dialog and keeps the instruction on sign-in', async () => {
+  let signup;
+  const db = {auth:{
+    getSession:async()=>({data:{session:null}}), onAuthStateChange(){},
+    async signUp(details) { signup=details; return {data:{session:null}}; }
+  }};
+  const a = app(false, db, new URL('https://katheko.vercel.app/'));
+  await new Promise(resolve=>setImmediate(resolve));
+  await click(a,'auth-mode');
+  assert.match(a.root.innerHTML,/Create account/);
+  const form = {dataset:{form:'auth'},fields:{email:'new@example.com',name:'New user',password:'example-password'},querySelector:()=>({})};
+  await a.events.submit({target:{closest:()=>form},preventDefault(){}});
+  assert.equal(signup.options.emailRedirectTo,'https://katheko.vercel.app/?verify=signup');
+  assert.equal(a.verifyEmail.open,true);
+  assert.match(a.verifyEmail.innerHTML,/Check your email.*new@example.com/);
+  assert.match(a.root.innerHTML,/Verify your email before signing in/);
+  assert.match(a.root.innerHTML,/Resend verification email/);
+  assert.match(a.root.innerHTML,/value="new@example.com"/);
+});
+
+test('a verified signup link returns to sign-in without adopting its session', async () => {
+  const db = {auth:{
+    getSession:()=>assert.fail('The callback should not restore a stored session'), onAuthStateChange(){},
+    async getUser(token) {
+      assert.equal(token,'callback-token');
+      return {data:{user:{email:'new@example.com',email_confirmed_at:'2026-12-12T00:00:00Z'}}};
+    }
+  }};
+  const a = app(false, db, new URL('https://katheko.vercel.app/?verify=signup#access_token=callback-token&type=signup'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(a.history.path,'/');
+  assert.match(a.root.innerHTML,/Email verified/);
+  assert.match(a.root.innerHTML,/Welcome back/);
+  assert.match(a.root.innerHTML,/value="new@example.com"/);
+  assert.doesNotMatch(a.root.innerHTML,/callback-token|Make today count/);
+});
+
+test('expired links offer sign-in and resend without claiming success; recovery still opens the reset form', async () => {
+  const db = {auth:{
+    getSession:async()=>({data:{session:null}}), onAuthStateChange(){},
+    getUser:()=>assert.fail('An expired link cannot be verified')
+  }};
+  const expired = app(false, db, new URL('https://katheko.vercel.app/?verify=signup#error_code=otp_expired'));
+  const recovery = app(false, db, new URL('https://katheko.vercel.app/#access_token=recovery-token&type=recovery'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(expired.root.innerHTML,/If you’ve already verified your email, you can sign in/);
+  assert.match(expired.root.innerHTML,/Resend verification email/);
+  assert.doesNotMatch(expired.root.innerHTML,/Email verified/);
+  assert.match(recovery.root.innerHTML,/Choose a new password/);
+});
 
 test('Profile replay supports practice, back, close, and resets the sample on reopening', async () => {
   const a = app();
