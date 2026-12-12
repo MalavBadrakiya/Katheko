@@ -7,14 +7,16 @@
 000000000000000000000022 = { isa = PBXFileReference; lastKnownFileType = text.json; path = Backend.json; sourceTree = "<group>"; };
 000000000000000000000032 = { isa = PBXBuildFile; fileRef = 000000000000000000000022; };
 000000000000000000000023 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-000000000000000000000033 = { isa = PBXBuildFile; fileRef = 000000000000000000000023; };
+000000000000000000000025 = { isa = PBXFileReference; explicitFileType = folder.assetcatalog; includeInIndex = 0; path = KathekoAssets.xcassets; sourceTree = DERIVED_FILE_DIR; };
+000000000000000000000016 = { isa = PBXShellScriptBuildPhase; buildActionMask = 2147483647; files = (); inputPaths = ("$(SRCROOT)/BuildAssetCatalogue.sh", "$(SRCROOT)/KathekoV2/Assets.xcassets", "$(SRCROOT)/KathekoV2/AppIcon-1024.png", "$(SRCROOT)/KathekoV2/Assets.xcassets/Contents.json", "$(SRCROOT)/KathekoV2/Assets.xcassets/KathekoWordmark.imageset/Contents.json", "$(SRCROOT)/KathekoV2/Assets.xcassets/KathekoWordmark.imageset/katheko-wordmark.svg"); name = "Prepare asset catalogue"; outputPaths = ("$(DERIVED_FILE_DIR)/KathekoAssets.xcassets"); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "/bin/sh \"$SCRIPT_INPUT_FILE_0\"\n"; };
+000000000000000000000033 = { isa = PBXBuildFile; fileRef = 000000000000000000000025; };
 000000000000000000000024 = { isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 000000000000000000000034 = { isa = PBXBuildFile; fileRef = 000000000000000000000024; };
 000000000000000000000001 = { isa = PBXProject; attributes = { LastUpgradeCheck = 1600; }; buildConfigurationList = 000000000000000000000010; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en,Base); mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000005); };
 000000000000000000000002 = { isa = PBXGroup; children = (000000000000000000000003,000000000000000000000004); sourceTree = "<group>"; };
 000000000000000000000003 = { isa = PBXGroup; children = (000000000000000000000020,000000000000000000000021,000000000000000000000022,000000000000000000000023,000000000000000000000024); path = KathekoV2; sourceTree = "<group>"; };
 000000000000000000000004 = { isa = PBXGroup; children = (000000000000000000000006); name = Products; sourceTree = "<group>"; };
-000000000000000000000005 = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000011; buildPhases = (000000000000000000000007,000000000000000000000008,000000000000000000000009); buildRules = (); dependencies = (); name = KathekoV2; productName = KathekoV2; productReference = 000000000000000000000006; productType = "com.apple.product-type.application"; };
+000000000000000000000005 = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000011; buildPhases = (000000000000000000000007,000000000000000000000008,000000000000000000000016,000000000000000000000009); buildRules = (); dependencies = (); name = KathekoV2; productName = KathekoV2; productReference = 000000000000000000000006; productType = "com.apple.product-type.application"; };
 000000000000000000000006 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KathekoV2.app; sourceTree = BUILT_PRODUCTS_DIR; };
 000000000000000000000007 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000030); runOnlyForDeploymentPostprocessing = 0; };
 000000000000000000000008 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
