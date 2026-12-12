@@ -123,13 +123,22 @@ enum SecureSession {
         session=saved; user=saved.object("user")
         await perform { try await self.load() }
     }
-    func authenticate(email:String,password:String,name:String,signup:Bool) async {
+    func authenticate(email:String,password:String,name:String,signup:Bool) async -> Bool {
+        var needsVerification = false
         await perform {
-            let result=try await self.request(signup ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password",body:["email":email,"password":password,"data":["display_name":name]],authenticated:false)
+            let endpoint = signup
+                ? "/auth/v1/signup?redirect_to=https%3A%2F%2Fkatheko.vercel.app%2F%3Fverify%3Dsignup"
+                : "/auth/v1/token?grant_type=password"
+            let result=try await self.request(endpoint,body:["email":email,"password":password,"data":["display_name":name]],authenticated:false)
             guard let s=result as? JSON else { throw AppFailure(message:"Unexpected sign-in response.") }
-            if s.text("access_token").isEmpty { self.message="Check your email to confirm your account, then sign in.";return }
+            if signup && s.text("access_token").isEmpty {
+                needsVerification = true
+                return
+            }
+            guard !s.text("access_token").isEmpty else { throw AppFailure(message:"Unexpected sign-in response.") }
             try self.setSession(s); try await self.load()
         }
+        return needsVerification
     }
     func recover(_ email:String) async {
         await perform { _ = try await self.request("/auth/v1/recover?redirect_to=https%3A%2F%2Fkatheko.vercel.app",body:["email":email],authenticated:false); self.message="Check your email. Reset your password on the web, then sign in here." }
@@ -291,20 +300,40 @@ struct AuthView: View {
     @State private var password=""
     @State private var name=""
     @State private var signup=false
+    @State private var verificationEmail = ""
+    @State private var showVerification = false
     var body:some View {
         ScrollView { VStack(alignment:.leading,spacing:24){
             Image("KathekoWordmark").resizable().scaledToFit().frame(width: 190).accessibilityLabel("Kathēkō")
             Text(signup ? "Start with one habit." : "Welcome back.").font(.title)
+            if !signup && !verificationEmail.isEmpty {
+                Text("Verify your email before signing in.").font(.subheadline).foregroundStyle(lime)
+            }
             if signup {TextField("Name",text:$name).textContentType(.name)}
             TextField("Email",text:$email).textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
             SecureField("Password",text:$password).textContentType(signup ? .newPassword : .password)
-            Button(signup ? "Create account" : "Sign in"){Task{await store.authenticate(email:email.trimmingCharacters(in:.whitespaces),password:password,name:name,signup:signup)}}.buttonStyle(.borderedProminent).disabled(email.isEmpty || password.isEmpty || (signup && (password.count<8 || name.isEmpty)))
-            Button(signup ? "Already have an account?" : "Create an account"){signup.toggle()}
+            Button(signup ? "Create account" : "Sign in") {
+                Task {
+                    let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if await store.authenticate(email: address, password: password, name: name, signup: signup) {
+                        verificationEmail = address
+                        password = ""
+                        signup = false
+                        showVerification = true
+                    }
+                }
+            }.buttonStyle(.borderedProminent).disabled(email.isEmpty || password.isEmpty || (signup && (password.count<8 || name.isEmpty)))
+            Button(signup ? "Already have an account?" : "Create an account"){signup.toggle(); verificationEmail = ""}
             Button("Forgot password?"){Task{await store.recover(email)}}.disabled(email.isEmpty)
 #if targetEnvironment(simulator)
             Divider();Button("Open demo workspace"){store.openDebugPreview()}.buttonStyle(.bordered)
 #endif
         }.textFieldStyle(.roundedBorder).padding(28).frame(maxWidth:500)}
+        .alert("Check your email", isPresented: $showVerification) {
+            Button("Back to sign in", role: .cancel) {}
+        } message: {
+            Text("Look for a verification email at \(verificationEmail). Open it and choose Verify email before signing in. Check your spam or junk folder if the email hasn’t arrived.")
+        }
     }
 }
 struct MainTabs: View {
