@@ -1,7 +1,38 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
-function app(preview=true,db,location){const root={innerHTML:'',focus(){},remove(){},querySelectorAll:()=>[]},editor={innerHTML:'',showModal(){this.open=true},close(){this.open=false}},events={},dialogs=[];const body={append:dialog=>dialogs.push(dialog)};const context=vm.createContext({KathekoCore:require('./v2-core'),crypto,console,location,navigator:{},Date,setTimeout,clearTimeout,setInterval:()=>0,Blob,URL,URLSearchParams,window:{KATHEKO_PREVIEW:preview,supabase:{createClient:()=>db}},SUPABASE_URL:'test',SUPABASE_KEY:'test',document:{body,activeElement:body,querySelector:selector=>selector==='#editor'?editor:root,addEventListener:(k,f)=>events[k]=f,createElement:()=>({innerHTML:'',addEventListener(){},setAttribute(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[],showModal(){this.open=true},close(){this.open=false},remove(){dialogs.splice(dialogs.indexOf(this),1)}})},confirm:()=>true});vm.runInContext(fs.readFileSync(__dirname+'/v2.js','utf8'),context);return{root,events,dialogs,editor};}
+function app(preview=true,db,location,storage=new Map()){const root={innerHTML:'',focus(){},remove(){},querySelectorAll:()=>[]},editor={innerHTML:'',showModal(){this.open=true},close(){this.open=false}},events={},dialogs=[],notifications={innerHTML:'',showModal(){this.open=true},addEventListener(_,close){this.onclose=close},close(){this.open=false;this.onclose()}};const body={append:dialog=>dialogs.push(dialog)};const context=vm.createContext({KathekoCore:require('./v2-core'),crypto,console,location,localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},navigator:{},Date,setTimeout,clearTimeout,setInterval:()=>0,Blob,URL,URLSearchParams,window:{KATHEKO_PREVIEW:preview,supabase:{createClient:()=>db}},SUPABASE_URL:'test',SUPABASE_KEY:'test',document:{body,activeElement:body,querySelector:selector=>selector==='#editor'?editor:selector==='#notifications'?notifications:root,querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f,createElement:()=>({innerHTML:'',addEventListener(){},setAttribute(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[],showModal(){this.open=true},close(){this.open=false},remove(){dialogs.splice(dialogs.indexOf(this),1)}})},confirm:()=>true});vm.runInContext(fs.readFileSync(__dirname+'/v2.js','utf8'),context);return{root,events,dialogs,editor,notifications};}
 test('preview renders four routes and three periods',async()=>{const a=app();assert.match(a.root.innerHTML,/Make today count/);for(const view of ['analytics','social','profile','habits']){await a.events.click({target:{closest:()=>({dataset:{do:'nav',view}})}});assert.ok(a.root.innerHTML.includes('class="shell"'));assert.ok(!a.root.innerHTML.includes('undefined'));}for(const mode of ['day','week','month']){await a.events.click({target:{closest:()=>({dataset:{do:'mode',mode}})}});assert.match(a.root.innerHTML,/Read 20 minutes/);}});
-test('shared history moves back and returns to current week independently of habit mode',async()=>{const a=app();const click=async action=>a.events.click({target:{closest:()=>({dataset:{do:action}})}});await a.events.click({target:{closest:()=>({dataset:{do:'nav',view:'social'}})}});const dates=()=>[...a.root.innerHTML.matchAll(/data-date="(\d{4}-\d{2}-\d{2})"/g)].map(x=>x[1]);const current=dates();assert.equal(current.length,7);await click('shared-previous');assert.equal(require('./v2-core').day(current[0])-require('./v2-core').day(dates()[0]),7);await click('shared-today');assert.deepEqual(dates(),current);assert.match(a.root.innerHTML,/Mark seen/);await click('seen');assert.doesNotMatch(a.root.innerHTML,/Mark seen/);});
+test('shared history moves independently for each friend', async () => {
+  const a = app();
+  await click(a, 'nav', {view:'social'});
+  const dates = friend => [...a.root.innerHTML.matchAll(new RegExp('data-date="([^"]+)" data-owner="' + friend + '"','g'))].map(match => match[1]);
+  const alex = dates('friend-1'), priya = dates('friend-2');
+  assert.equal(alex.length, 7);
+  assert.equal(priya.length, 7);
+  await click(a, 'shared-previous', {friend:'friend-1'});
+  assert.equal(require('./v2-core').day(alex[0]) - require('./v2-core').day(dates('friend-1')[0]), 7);
+  assert.deepEqual(dates('friend-2'), priya);
+  await click(a, 'shared-today', {friend:'friend-1'});
+  assert.deepEqual(dates('friend-1'), alex);
+});
+
+test('opening notifications marks activity seen while retaining the list across reloads', async () => {
+  const storage = new Map();
+  const a = app(true, undefined, undefined, storage);
+  await click(a, 'nav', {view:'social'});
+  assert.match(a.root.innerHTML, /aria-label="Notifications, new activity"/);
+  await click(a, 'notifications');
+  assert.equal(a.notifications.open, true);
+  assert.equal((a.notifications.innerHTML.match(/aria-label="New notification"/g) || []).length, 2);
+  assert.match(a.notifications.innerHTML, /Alex Morgan shared or updated Read 20 minutes/);
+  assert.match(a.notifications.innerHTML, /Priya Shah shared or updated Morning pages/);
+  a.notifications.close();
+  assert.doesNotMatch(a.root.innerHTML, /Notifications, new activity|Mark seen/);
+  const reloaded = app(true, undefined, undefined, storage);
+  await click(reloaded, 'nav', {view:'social'});
+  await click(reloaded, 'notifications');
+  assert.doesNotMatch(reloaded.notifications.innerHTML, /aria-label="New notification"/);
+  assert.match(reloaded.notifications.innerHTML, /Morning pages/);
+});
 test('failed reads never save blank state',async()=>{let writes=0;const db={auth:{getSession:async()=>({data:{session:{user:{id:'real'}}}})},from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({error:{message:'offline'}})}),rpc:()=>{writes++;}};const a=app(false,db);await new Promise(r=>setTimeout(r,10));assert.equal(writes,0);assert.match(a.root.innerHTML,/No changes have been saved/);});
 
 test('Analytics switches every period surface and excludes Day',async()=>{const a=app();await a.events.click({target:{closest:()=>({dataset:{do:'mode',mode:'day'}})}});await a.events.click({target:{closest:()=>({dataset:{do:'nav',view:'analytics'}})}});assert.match(a.root.innerHTML,/Weekly targets/);assert.doesNotMatch(a.root.innerHTML,/data-mode="day"/);await a.events.click({target:{closest:()=>({dataset:{do:'mode',mode:'month'}})}});assert.match(a.root.innerHTML,/Monthly target progress/);assert.match(a.root.innerHTML,/Monthly targets met/);assert.match(a.root.innerHTML,/Monthly targets/);assert.doesNotMatch(a.root.innerHTML,/Weekly target progress|Last 7 days/);await a.events.click({target:{closest:()=>({dataset:{do:'nav',view:'habits'}})}});assert.match(a.root.innerHTML,/data-mode="day"/);});
@@ -121,7 +152,7 @@ test('archived habits can be restored or permanently deleted', async () => {
   assert.doesNotMatch(a.root.innerHTML,/Read 20 minutes/);
 });
 
-test('Social shows aligned friend cards, sharing cards and a collapsed edit history', async () => {
+test('Social groups shares and suggestions under the right friend with a collapsed edit history', async () => {
   const a = app();
   await click(a, 'nav', {view:'social'});
   assert.match(a.root.innerHTML, /class="social-card friend-card"/);
@@ -130,14 +161,20 @@ test('Social shows aligned friend cards, sharing cards and a collapsed edit hist
   assert.match(a.root.innerHTML, /<details class="panel collapsible-panel" data-panel="edit-history"><summary><h2>Edit history<\/h2>/);
   await click(a, 'track-together', {id:'shared-reading',owner:'friend-1'});
   assert.match(a.root.innerHTML, /class="social-card sharing-card"/);
-  assert.match(a.root.innerHTML, /Shared with <strong>Alex Morgan<\/strong>/);
+  const alex = a.root.innerHTML.match(/<article class="social-card friend-card" aria-label="Alex Morgan">([\s\S]*?)<\/article>/)[1];
+  const priya = a.root.innerHTML.match(/<article class="social-card friend-card" aria-label="Priya Shah">([\s\S]*?)<\/article>/)[1];
+  assert.match(alex, /Stop sharing Move your body with Alex Morgan/);
+  assert.match(alex, /data-do="suggest".*?data-owner="friend-1"/);
+  assert.doesNotMatch(alex, /Morning pages/);
+  assert.match(priya, /Morning pages/);
+  assert.doesNotMatch(priya, /Move your body|shared-reading/);
   assert.match(a.root.innerHTML, /aria-label="Stop sharing Read 20 minutes with Alex Morgan"/);
 });
 
 test('Social and Analytics start with independently collapsed sections', async () => {
   const a = app();
   for (const [view, keys] of [
-    ['social', ['circle-updates', 'friends', 'incoming-shares', 'outgoing-shares', 'edit-history']],
+    ['social', ['edit-history']],
     ['analytics', ['targets', 'daily-activity']]
   ]) {
     await click(a, 'nav', {view});

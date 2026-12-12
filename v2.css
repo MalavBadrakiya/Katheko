@@ -20,18 +20,38 @@
 
 .social-cards { display: grid; gap: 10px; margin-top: 14px; }
 .social-card { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; align-items: center; gap: 12px; }
-.friend-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .65fr); }
+.friend-card { display: grid; align-items: stretch; gap: 16px; }
+.friend-card-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6rem, 9rem); gap: 12px; align-items: start; }
 .friend-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
 .friend-identity .avatar { width: 34px; height: 34px; font-size: 12px; }
-.social-card h3, .sharing-card small { overflow-wrap: anywhere; }
+.social-card h3, .sharing-card span, .shared-habit h5 { overflow-wrap: anywhere; }
 .friend-score { display: grid; gap: 6px; }
 .friend-score dl { margin: 0; display: grid; gap: 4px; font-size: .81rem; }
 .friend-score dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: baseline; }
 .friend-score dt { color: var(--muted); }
 .friend-score dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .social-action { justify-self: end; font-size: .875rem; }
-.sharing-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-.sharing-card small { display: block; margin-top: 4px; }
+.friend-shares { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.friend-shares h4, .shared-habit h5 { margin: 0; font-size: .9rem; font-weight: 600; }
+.friend-shares > .muted { margin-top: 6px; font-size: .85rem; }
+.sharing-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0 0; border: 0; }
+.shared-week { margin-top: 8px; }
+.shared-week .period { min-width: 0; }
+.shared-habit { margin-top: 12px; }
+.shared-habit .days { margin-top: 8px; gap: 4px; }
+.shared-habit .quiet { margin-top: 4px; }
+.social-tools { flex-wrap: nowrap; }
+.social-tools .social-icon { position: relative; width: 44px; min-width: 44px; padding: 0; display: grid; place-items: center; }
+.social-icon .newdot { position: absolute; top: 6px; right: 6px; }
+#notifications { inset: 0; margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; background: var(--bg); padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+.notification-content { width: min(100%, 680px); margin: auto; }
+.notification-content h2 { margin: 0; font-size: clamp(24px, 4vw, 36px); }
+.notification-list { list-style: none; padding: 0; }
+.notification-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.notification-list .newdot { margin: 0; }
+.brand img { display: block; width: 100%; height: auto; }
+.brand.mobilelabel { width: 116px; }
+.auth .brand { width: 190px; }
 .collapsible-panel.panel { padding-block: 10px; }
 .collapsible-panel summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
 .collapsible-panel summary::-webkit-details-marker { display: none; }
@@ -40,7 +60,7 @@
 .collapsible-panel .activity { overflow-wrap: anywhere; }
 @media (max-width: 380px) {
   .friend-identity { grid-template-columns: minmax(0, 1fr); }
-  .sharing-card { grid-template-columns: minmax(0, 1fr); }
+  .sharing-card { gap: 6px; }
 }
 
 .analytics-progress .stats { margin: 14px 0 0; }

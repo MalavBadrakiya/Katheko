@@ -1,6 +1,6 @@
 {
-  "name": "Kathēkõ",
-  "short_name": "Kathēkõ",
+  "name": "Kathēkō",
+  "short_name": "Kathēkō",
   "description": "Habits, progress and accountability with friends.",
   "start_url": "./",
   "display": "standalone",
@@ -8,8 +8,20 @@
   "theme_color": "#0c0e11",
   "icons": [
     {
-      "src": "./assets/katheko-logo.png",
+      "src": "./assets/katheko-icon-192.png?v=56",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/katheko-icon-512.png?v=56",
       "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/katheko-logo.png?v=56",
+      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any maskable"
     }

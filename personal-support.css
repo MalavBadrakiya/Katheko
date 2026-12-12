@@ -17,8 +17,8 @@ a:focus-visible { outline: 2px solid var(--green); outline-offset: 5px; }
 .site-nav, .site-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; }
 .site-nav { border-bottom: 1px solid var(--line); }
 .site-footer { border-top: 1px solid var(--line); margin-top: 4rem; }
-.wordmark { color: var(--text); font-size: 1.35rem; font-weight: 750; text-decoration: none; }
-.wordmark span, .site-kicker { color: var(--green); }
+.wordmark img { display: block; width: 9rem; max-width: 100%; height: auto; }
+.site-kicker { color: var(--green); }
 .site-hero { display: grid; grid-template-columns: 1.8fr 1fr; align-items: end; gap: 2rem; padding-block: clamp(3rem, 8vw, 7rem); }
 .site-kicker { font-weight: 650; margin: 0 0 1rem; }
 h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -.025em; }
