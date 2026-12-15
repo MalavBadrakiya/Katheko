@@ -88,3 +88,27 @@
 @media (max-width: 640px) {
   .support-grid { grid-template-columns: 1fr; }
 }
+
+.support-inbox { width: min(94vw, 42rem); }
+.support-inbox .row { gap: .75rem; }
+.message-list { display: grid; gap: .7rem; max-height: min(48vh, 27rem); overflow: auto; list-style: none; padding: 0; }
+.message-list li { width: fit-content; max-width: 90%; padding: .65rem .85rem; background: #22272b; border-radius: .8rem; overflow-wrap: anywhere; min-width: 5rem; }
+.message-list li.mine { justify-self: end; background: #233321; }
+.message-list p { margin: .15rem 0 0; color: inherit; white-space: pre-wrap; }
+.support-inbox textarea { min-height: 5rem; resize: vertical; }
+
+.tutorial-video { width: 100%; display: block; aspect-ratio: 640 / 462; background: #0c0e11; border: 1px solid var(--line, #3b423b); border-radius: .7rem; }
+.tutorial-video { margin-block: .85rem; }
+.tutorial details.tutorial-example { margin-top: .85rem; }
+.tutorial details.tutorial-example dl { margin-top: .6rem; }
+.message-list time { margin-inline-start: .35rem; color: var(--muted); font-size: .75rem; }
+
+.icon-picker { border: 0; padding: 0; margin: 0; min-width: 0; }
+.icon-picker legend { color: var(--muted); font-size: .875rem; margin-bottom: .55rem; }
+.icon-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); gap: .35rem; }
+.icon-options label { display: block; position: relative; cursor: pointer; }
+.icon-options input, .icon-options .visually-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.icon-options label > span { display: grid; place-items: center; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: .55rem; background: #21262d; color: var(--muted); }
+.icon-options input:checked + span { color: var(--accent); border-color: var(--accent); background: #283420; }
+.icon-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.habit-symbol svg { display: block; width: 1.3rem; height: 1.3rem; }

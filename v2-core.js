@@ -36,6 +36,28 @@
     ...(s.shares||[]).filter(x=>x.owner_id!==uid).map(x=>({key:'share:'+x.owner_id+':'+x.habit_id,signature:JSON.stringify([x.habit?.title,x.habit?.type,x.habit?.weeklyTarget,x.habit?.targetHistory,x.habit?.archived,Object.entries(x.habit?.logs||{}).sort(([a],[b])=>a.localeCompare(b))]),label:(x.owner_name||'Friend')+' shared or updated '+(x.habit?.title||'a habit')})),
     ...(s.edits||[]).filter(x=>x.owner_id===uid||x.status!=='pending').map(x=>({key:'edit:'+x.id,signature:x.status+':'+(x.resolved_at||x.created_at||''),label:(x.actor_name||'Friend')+' · '+(x.status==='pending'?'new edit suggestion':x.status+' edit')+' · '+x.log_date}))
   ];
-  const api={day,iso,today,add,monday,dates,target,count,week,month,points,streak,normalise,completed,socialActivity};
+  // A shared 24-point grid keeps the hand-drawn icons identical in the web and Swift clients.
+  const habitIcons = [
+    ['diamond', 'Diamond', 'M 12 2 L 22 12 L 12 22 L 2 12 Z M 12 6 L 18 12 L 12 18 L 6 12 Z', '◈'],
+    ['book', 'Reading', 'M 12 6 Q 8 3 3 4 L 3 18 Q 8 17 12 20 Q 16 17 21 18 L 21 4 Q 16 3 12 6 Z M 12 6 L 12 20'],
+    ['movement', 'Movement', 'M 3 13 L 8 13 L 11 5 L 14 19 L 17 11 L 21 11'],
+    ['moon', 'Rest', 'M 15 3 C 8 3 5 6 5 12 C 5 18 9 21 14 21 C 18 21 20 19 21 15 C 14 17 10 9 15 3 Z', '☾'],
+    ['pen', 'Writing', 'M 4 20 L 6 14 L 16 4 Q 18 2 20 4 Q 22 6 20 8 L 10 18 L 4 20 Z M 14 6 L 18 10 M 6 14 L 10 18', '✎'],
+    ['sprout', 'Growth', 'M 12 21 L 12 12 C 12 6 16 4 21 4 C 21 9 18 13 12 13 M 12 16 C 6 16 3 12 3 7 C 8 7 12 10 12 15'],
+    ['drop', 'Water', 'M 12 3 C 10 7 5 11 5 15 C 5 19 8 21 12 21 C 16 21 19 19 19 15 C 19 11 14 7 12 3 Z M 8 15 Q 8 18 11 18'],
+    ['sun', 'Morning', 'M 12 8 C 17 8 17 16 12 16 C 7 16 7 8 12 8 Z M 12 2 L 12 4 M 12 20 L 12 22 M 2 12 L 4 12 M 20 12 L 22 12 M 5 5 L 7 7 M 17 17 L 19 19 M 5 19 L 7 17 M 17 7 L 19 5'],
+    ['flame', 'Focus', 'M 12 2 C 15 8 20 10 20 15 C 20 19 16 22 12 22 C 7 22 4 19 4 15 C 4 12 7 8 9 8 Q 8 12 11 13 Q 14 8 12 2 Z'],
+    ['music', 'Music', 'M 9 16 L 9 5 L 21 3 L 21 14 M 9 15 C 4 14 2 17 4 20 C 6 22 10 19 9 15 Z M 21 13 C 16 12 14 15 16 18 C 18 20 22 17 21 13 Z'],
+    ['path', 'Outdoors', 'M 3 19 L 8 11 L 11 15 L 16 5 L 22 19 Z M 14 9 L 16 11 L 18 9'],
+    ['heart', 'Care', 'M 12 21 L 4 13 C 0 8 5 2 10 6 L 12 8 L 14 6 C 19 2 24 8 20 13 Z'],
+    ['clock', 'Routine', 'M 12 3 C 17 3 21 7 21 12 C 21 17 17 21 12 21 C 7 21 3 17 3 12 C 3 7 7 3 12 3 Z M 12 6 L 12 12 L 16 14'],
+    ['bowl', 'Food', 'M 3 12 L 21 12 Q 20 18 15 19 L 9 19 Q 4 18 3 12 Z M 8 21 L 16 21 M 8 9 Q 6 7 9 4 M 13 9 Q 11 7 14 4 M 17 9 Q 16 7 18 5'],
+    ['home', 'Home', 'M 3 11 L 12 3 L 21 11 M 5 10 L 5 21 L 19 21 L 19 10 M 10 21 L 10 15 L 14 15 L 14 21'],
+    ['calm', 'Mindfulness', 'M 3 15 Q 7 15 9 9 Q 10 6 12 6 Q 14 6 15 9 Q 17 15 21 15 M 5 18 Q 12 22 19 18 M 12 15 L 12 15'],
+    ['arrow', 'Progress', 'M 5 19 L 19 5 M 8 5 L 19 5 L 19 16', '↗'],
+    ['spark', 'Creativity', 'M 12 2 Q 13 10 22 12 Q 13 14 12 22 Q 10 14 2 12 Q 10 10 12 2 Z']
+  ].map(([id,label,path,legacy]) => ({id,label,path,legacy}));
+  const habitIcon = value => habitIcons.find(icon => icon.id === value || (icon.legacy && icon.legacy === value)) || habitIcons[0];
+  const api={day,iso,today,add,monday,dates,target,count,week,month,points,streak,normalise,completed,socialActivity,habitIcons,habitIcon};
   if(typeof module!=='undefined')module.exports=api;else root.KathekoCore=api;
 })(globalThis);

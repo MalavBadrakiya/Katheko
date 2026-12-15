@@ -11,7 +11,7 @@ const db = preview ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_
 });
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=()=>crypto.randomUUID(); let now=C.today();
-let user=null,state=null,revision=null,busy=false,view='habits',mode='week',cursor=now,showArchive=false,social={friends:[],incoming:[],outgoing:[],shares:[],edits:[],results:[]},socialError='',saveStatus='',authMode='login',recovery=recoveryLink;
+let user=null,state=null,revision=null,busy=false,view='habits',mode='week',cursor=now,showArchive=false,social={friends:[],incoming:[],outgoing:[],shares:[],edits:[],results:[]},socialError='',saveStatus='',authMode=query.get('signup')==='1'?'signup':'login',recovery=recoveryLink;
 let authEmail = '', authNotice = '';
 const sharedWeeks = new Map();
 let seenActivity = {};
@@ -22,12 +22,21 @@ function toast(s){let el=$('#v2toast');if(!el){el=document.createElement('div');
 function seed(){user={id:'preview-user',email:'malav@example.com',user_metadata:{display_name:'Malav'}};state=C.normalise({},user);state.habits=[['Read 20 minutes','build',5,'↗'],['Move your body','build',4,'◈'],['No late-night scrolling','break',6,'☾'],['Write a little','build',3,'✎']].map(([title,type,weeklyTarget,symbol],i)=>({id:'habit-'+i,userId:user.id,title,type,weeklyTarget,symbol,startDate:C.add(now,-25),createdAt:new Date().toISOString(),logs:Object.fromEntries(C.dates(C.add(now,-25),now).filter((d,n)=>(n+i)%7<weeklyTarget&&d!==now).map(d=>[d,true]))}));social.friends=[{id:'friend-1',name:'Alex Morgan',xp:460,gain:100,myGain:160},{id:'friend-2',name:'Priya Shah',xp:590,gain:230,myGain:160}];social.shares=[{owner_id:'friend-1',friend_id:user.id,habit_id:'shared-reading',owner_name:'Alex Morgan',habit:{id:'shared-reading',title:'Read 20 minutes',startDate:C.add(now,-20),weeklyTarget:5,logs:{[C.add(now,-1)]:true}}},{owner_id:'friend-2',friend_id:user.id,habit_id:'shared-writing',owner_name:'Priya Shah',habit:{id:'shared-writing',title:'Morning pages',startDate:C.add(now,-21),weeklyTarget:3,logs:{}}},{owner_id:user.id,friend_id:'friend-1',habit_id:'habit-1',friend_name:'Alex Morgan',habit:state.habits[1]}];}
 async function load(){const {data,error}=await db.from('user_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;state=C.normalise(data?.data,user);revision=data?.updated_at||null;now=C.today(state.timezone);}
 async function mutate(change){if(busy)return;const previous=JSON.parse(JSON.stringify(state));change();if(preview){render();return true;}busy=true;saveStatus='Saving…';render();try{const {data,error}=await db.rpc('katheko_v2_save',{payload:state,expected_revision:revision});if(error)throw error;revision=data;saveStatus='Saved';return true;}catch(e){state=previous;saveStatus='Not saved';toast(e.message?.includes('conflict')?'Updated elsewhere. Reload before making more changes.':`Could not save: ${e.message}`);return false;}finally{busy=false;render();}}
-function render(){const root=$('#app');for(const panel of root.querySelectorAll('details[data-panel]'))expandedPanels.set(panel.dataset.panel,panel.open);if(!state||recovery){root.innerHTML=auth();return;}const icons={habits:'◈',social:'◎',analytics:'▥',profile:'△'};root.innerHTML=`<div class="shell"><aside class="rail"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=57" alt="Kathēkō" width="580" height="120"></div><nav aria-label="Main navigation">${Object.keys(icons).map(k=>btn(`<span class="navicon" aria-hidden="true">${icons[k]}</span><span>${k[0].toUpperCase()+k.slice(1)}${k==='social'&&activity().length?' <span class="newdot" aria-label="New circle activity"></span>':''}</span>`,'nav',`data-view="${k}" aria-current="${view===k?'page':'false'}"`,'navitem '+(view===k?'active':''))).join('')}</nav><div class="railfooter">Small actions.<br>Stronger together.<br><br>${preview?'Interactive preview':esc(saveStatus)}</div></aside><main><div class="brand mobilelabel"><img src="./assets/katheko-wordmark.svg?v=57" alt="Kathēkō" width="580" height="120"></div>${preview?'<div class="notice">Preview · sample people and data</div>':''}${({habits:habitPage,social:socialPage,analytics:analyticsPage,profile:profilePage}[view])()}</main></div><dialog id="editor"></dialog><dialog id="notifications" aria-labelledby="notification-title"></dialog>`;if(busy)root.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function render(){const root=$('#app');for(const panel of root.querySelectorAll('details[data-panel]'))expandedPanels.set(panel.dataset.panel,panel.open);if(!state||recovery){root.innerHTML=auth();return;}const icons={habits:'◈',social:'◎',analytics:'▥',profile:'△'};root.innerHTML=`<div class="shell"><aside class="rail"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=59" alt="Kathēkō" width="580" height="120"></div><nav aria-label="Main navigation">${Object.keys(icons).map(k=>btn(`<span class="navicon" aria-hidden="true">${icons[k]}</span><span>${k[0].toUpperCase()+k.slice(1)}${k==='social'&&activity().length?' <span class="newdot" aria-label="New circle activity"></span>':''}</span>`,'nav',`data-view="${k}" aria-current="${view===k?'page':'false'}"`,'navitem '+(view===k?'active':''))).join('')}</nav><div class="railfooter">Appropriate Action,<br>Taken Together.<br><br>${preview?'Interactive preview':esc(saveStatus)}</div></aside><main><div class="brand mobilelabel"><img src="./assets/katheko-wordmark.svg?v=59" alt="Kathēkō" width="580" height="120"></div>${preview?'<div class="notice">Preview · sample people and data</div>':''}${({habits:habitPage,social:socialPage,analytics:analyticsPage,profile:profilePage}[view])()}</main></div><dialog id="editor"></dialog><dialog id="notifications" aria-labelledby="notification-title"></dialog>`;if(busy)root.querySelectorAll('button').forEach(b=>b.disabled=true);}
 function header(title,sub,action=''){return `<header class="top"><div><p class="eyebrow">${sub}</p><h1>${title}</h1></div>${action}</header>`;}
 function period(){if(mode==='day')return [cursor,cursor];if(mode==='week'){const a=C.monday(cursor);return[a,C.add(a,6)];}const a=cursor.slice(0,7)+'-01',d=new Date(a+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return[a,C.add(d.toISOString().slice(0,10),-1)];}
 function periodControls(){const[a,b]=period();return `<div class="row wrap"><div class="seg" aria-label="Period">${(view==='analytics'?['week','month']:['day','week','month']).map(k=>btn(k[0].toUpperCase()+k.slice(1),'mode',`data-mode="${k}" aria-pressed="${mode===k}"`,mode===k?'selected':'')).join('')}</div><div class="toolbar">${btn('‹','previous','aria-label="Previous period"')}<span class="period">${mode==='month'?fmt(a,{month:'long',year:'numeric'}):a===b?fmt(a):fmt(a)+' – '+fmt(b)}</span>${btn('›','next',`aria-label="Next period" ${b>=now?'disabled':''}`)}${cursor!==now?btn('Today','today','','quiet'):''}</div></div>`;}
 function calendar(h,a,b,shared=false,owner=''){let ds=C.dates(a,b);const blanks=!shared&&mode==='month'?((new Date(a+'T12:00:00Z').getUTCDay()+6)%7):0;return `<div class="days ${!shared&&mode==='month'?'calendar':''}">${'<span class="blank"></span>'.repeat(blanks)}${ds.map(d=>{const done=C.completed(h,d,now),disabled=d>now||d<h.startDate||h.archived;return btn(`<small>${fmt(d,{weekday:'short'})}</small><b>${done?'✓':Number(d.slice(-2))}</b>`,shared?'suggest':'toggle',`data-id="${esc(h.id)}" data-date="${d}" data-owner="${esc(owner)}" aria-label="${esc(h.title)} ${d}${done?', completed':', not logged'}" aria-pressed="${done}" ${disabled?'disabled':''}`,'day '+(done?'done ':'')+(d===now?'today':''));}).join('')}</div>`;}
-function habitPage(){const hs=showArchive?state.habits.filter(h=>h.archived):habits(),[a,b]=period(),done=habits().filter(h=>h.logs?.[now]).length,ratio=habits().length?Math.round(done/habits().length*100):0;return header('Make today count.','Your habits',btn('+ Habit','new','','primary'))+`<div class="hero"><div><strong>${done}<span class="muted"> / ${habits().length}</span></strong><p>Habits logged today</p></div><div class="ring" style="--value:${ratio}"><span>${ratio}%</span></div></div>`+periodControls()+`<div>${hs.length?hs.map(h=>{const w=C.week(h,cursor,now);return `<article class="habit"><div class="row"><div class="habit-title"><span class="habit-symbol" aria-hidden="true">${esc(h.symbol||'↗')}</span><div><h3>${esc(h.title)}</h3><small>${h.archived?'Archived · history preserved':(h.type==='break'?'Avoided · ':'')+w.done+'/'+w.goal+' this week · '+C.streak(h,now)+'w streak'}</small></div></div><div class="toolbar">${h.archived?btn('Restore','archive',`data-id="${h.id}"`,'quiet')+btn('Delete forever','delete-habit',`data-id="${h.id}"`,'quiet'):(mode==='day'?btn(C.completed(h,cursor,now)?'✓':'+','toggle',`data-id="${h.id}" data-date="${cursor}" aria-label="Toggle ${esc(h.title)}" ${cursor>now||cursor<h.startDate?'disabled':''}`,'check '+(C.completed(h,cursor,now)?'done':'')):'')+btn('···','edit',`data-id="${h.id}" aria-label="Edit ${esc(h.title)}"`,'quiet')}</div></div>${mode!=='day'&&!h.archived?calendar(h,a,b):''}</article>`;}).join(''):`<div class="empty"><h2>${showArchive?'Your archive is empty':'Your next chapter starts small.'}</h2>${showArchive?'Archived habits stay in your history.':'Add one habit. Choose a weekly target. Invite someone to keep you accountable.'}</div>`}</div><div class="foot archive-switch">${btn(showArchive?'Active habits':'Archived habits','archive-view','','quiet')}</div>`;}
+function iconSVG(icon) {
+  return `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icon.path}"/></svg>`;
+}
+function habitIconPicker(symbol) {
+  const active = C.habitIcon(symbol).id;
+  return '<fieldset class="icon-picker"><legend>Habit icon</legend><div class="icon-options">' + C.habitIcons.map(icon =>
+    `<label title="${icon.label}"><input type="radio" name="symbol" value="${icon.id}" ${icon.id === active ? 'checked' : ''}><span>${iconSVG(icon)}<span class="visually-hidden">${icon.label}</span></span></label>`
+  ).join('') + '</div></fieldset>';
+}
+function habitPage(){const hs=showArchive?state.habits.filter(h=>h.archived):habits(),[a,b]=period(),done=habits().filter(h=>h.logs?.[now]).length,ratio=habits().length?Math.round(done/habits().length*100):0;return header('Make today count.','Your habits',btn('+ Habit','new','','primary'))+`<div class="hero"><div><strong>${done}<span class="muted"> / ${habits().length}</span></strong><p>Habits logged today</p></div><div class="ring" style="--value:${ratio}"><span>${ratio}%</span></div></div>`+periodControls()+`<div>${hs.length?hs.map(h=>{const w=C.week(h,cursor,now);return `<article class="habit"><div class="row"><div class="habit-title"><span class="habit-symbol" aria-hidden="true">${iconSVG(C.habitIcon(h.symbol))}</span><div><h3>${esc(h.title)}</h3><small>${h.archived?'Archived · history preserved':(h.type==='break'?'Avoided · ':'')+w.done+'/'+w.goal+' this week · '+C.streak(h,now)+'w streak'}</small></div></div><div class="toolbar">${h.archived?btn('Restore','archive',`data-id="${h.id}"`,'quiet')+btn('Delete forever','delete-habit',`data-id="${h.id}"`,'quiet'):(mode==='day'?btn(C.completed(h,cursor,now)?'✓':'+','toggle',`data-id="${h.id}" data-date="${cursor}" aria-label="Toggle ${esc(h.title)}" ${cursor>now||cursor<h.startDate?'disabled':''}`,'check '+(C.completed(h,cursor,now)?'done':'')):'')+btn('···','edit',`data-id="${h.id}" aria-label="Edit ${esc(h.title)}"`,'quiet')}</div></div>${mode!=='day'&&!h.archived?calendar(h,a,b):''}</article>`;}).join(''):`<div class="empty"><h2>${showArchive?'Your archive is empty':'Your next chapter starts small.'}</h2>${showArchive?'Archived habits stay in your history.':'Add one habit. Choose a weekly target. Invite someone to keep you accountable.'}</div>`}</div><div class="foot archive-switch">${btn(showArchive?'Active habits':'Archived habits','archive-view','','quiet')}</div>`;}
 const expandedPanels = new Map();
 function panelStart(key, title) {
   return `<details class="panel collapsible-panel" data-panel="${key}"${expandedPanels.get(key) ? ' open' : ''}><summary><h2>${title}</h2><span class="panel-chevron" aria-hidden="true"></span></summary>`;
@@ -55,24 +64,19 @@ function supportURL(value) {
 
 function supportCards() {
   const current = support.account === user?.id ? support : { state: 'loading', entries: [] };
+  if (current.state !== 'active') return '';
   return '<div class="support-grid">' + supportTypes.map(type => {
     const entries = current.entries.filter(entry => entry.kind === type.kind);
-    const badge = { loading: 'Premium', error: 'Premium', locked: 'Premium · Locked', active: 'Premium · Private' }[current.state];
-    const contents = {
-      loading: '<p role="status">Checking access…</p>',
-      error: '<p>We couldn’t check your access.</p>' + btn('Try again', 'support-retry'),
-      locked: '<a href="./personal-support.html">Explore personal support</a>',
-      active: entries.length ? '<div class="support-entries">' + entries.map(entry => {
-        const resource = type.kind === 'resource' && supportURL(entry.resource_url);
-        const date = new Date(entry.created_at);
-        return '<article class="support-entry"><h3>' + esc(entry.title) + '</h3>' +
-          (Number.isFinite(date.getTime()) ? '<small>' + esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) + '</small>' : '') +
-          '<p>' + esc(entry.body) + '</p>' +
-          (resource ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(resource) + '">Open resource</a>' : '') + '</article>';
-      }).join('') + '</div>' : '<p>' + type.empty + '</p>'
-    };
-    return '<section class="panel support-card"><small>' + badge + '</small><h2>' + type.title.replace('&', '&amp;') +
-      '</h2><p>' + type.description + '</p>' + contents[current.state] + '</section>';
+    const contents = entries.length ? '<div class="support-entries">' + entries.map(entry => {
+      const resource = type.kind === 'resource' && supportURL(entry.resource_url);
+      const date = new Date(entry.created_at);
+      return '<article class="support-entry"><h3>' + esc(entry.title) + '</h3>' +
+        (Number.isFinite(date.getTime()) ? '<small>' + esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) + '</small>' : '') +
+        '<p>' + esc(entry.body) + '</p>' +
+        (resource ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(resource) + '">Open resource</a>' : '') + '</article>';
+    }).join('') + '</div>' : '<p>' + type.empty + '</p>';
+    return '<section class="panel support-card"><small>Premium · Private</small><h2>' + esc(type.title) +
+      '</h2><p>' + type.description + '</p>' + contents + '</section>';
   }).join('') + '</div>';
 }
 
@@ -196,10 +200,166 @@ return header('See your rhythm.','Your analytics')+periodControls()+`<section cl
 function activityItems(){return C.socialActivity(social,user?.id);}
 function activity(){return activityItems().filter(x=>seenActivity[x.key]!==x.signature);}
 function restoreSeen(){try{seenActivity=JSON.parse(localStorage.getItem('katheko-v2-seen-'+user.id)||'{}')||{};}catch{seenActivity={};}}
+let inbox = { account: null, owner: false, threads: [] };
+let conversation;
+let refreshingInbox = false;
+let previewMessages = [{ id: 1, from_owner: true, body: 'What is one action you can make time for this week?' }];
+let previewSeen = 0;
+
+async function messageAPI(operation, data = {}) {
+  if (preview) {
+    const thread = { id: user.id, name: 'Malav', unread: previewSeen < 1 };
+    if (operation === 'status') return { owner: false, threads: [thread] };
+    if (operation === 'seen') previewSeen = Math.max(previewSeen, data.seen_through);
+    if (operation === 'send') previewMessages.push({ id: previewMessages.length + 1, body: data.body, from_owner: false });
+    if (operation === 'read') return { messages: previewMessages, older: false };
+    return {};
+  }
+  const { data: result, error } = await db.rpc('katheko_support_messages', { operation, ...data });
+  if (error) throw error;
+  return result;
+}
+
+async function refreshInbox() {
+  const account = user?.id;
+  if (!account || refreshingInbox) return;
+  refreshingInbox = true;
+  try {
+    const data = await messageAPI('status');
+    if (account !== user?.id) return;
+    inbox = { account, ...data };
+    if (conversation?.thread && !inbox.threads.some(thread => thread.id === conversation.thread.id)) {
+      conversation.dialog.close();
+    }
+  } catch {
+    // Circle and base app continue working during a staged backend rollout.
+    if (account === user?.id) inbox = { account: null, owner: false, threads: [] };
+  } finally { refreshingInbox = false; }
+}
+
+function drawInbox(current) {
+  const { dialog, thread, rows, older, requestError } = current;
+  const input = dialog.querySelector('textarea');
+  const draft = input?.value || '';
+  const selection = input === document.activeElement ? [input.selectionStart, input.selectionEnd] : null;
+  dialog.innerHTML = `<header class="row"><h2 id="messages-title">${thread ? esc(thread.name) : 'Personal Support messages'}</h2><form method="dialog"><button>Close</button></form></header>
+    ${thread ? `${inbox.owner ? btn('All conversations', 'messages-list', '', 'quiet') : ''}
+      ${older ? btn('Load older messages', 'messages-older', '', 'quiet') : ''}
+      <ul class="message-list" aria-label="Conversation">${rows.map(row => {
+        const own = row.from_owner === inbox.owner;
+        const stamp = row.created_at && new Date(row.created_at);
+        const time = stamp && Number.isFinite(stamp.getTime()) ? ` <time datetime="${esc(row.created_at)}">${esc(stamp.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time>` : '';
+        return `<li class="${own ? 'mine' : ''}"><strong>${own ? 'You' : esc(thread.name)}</strong>${time}<p>${esc(row.body)}</p></li>`;
+      }).join('')}</ul>
+      ${rows.length ? '' : '<p class="hint">No messages yet.</p>'}
+      <form data-form="support-message" class="form"><label>Message<textarea name="body" maxlength="2000" required></textarea></label><p class="hint">Send a note about your habits or next action. This inbox is checked periodically.</p><button class="primary">Send</button></form>`
+      : `<ul class="notification-list">${inbox.threads.map(item => `<li>${btn(esc(item.name) + (item.unread ? ' <span class="newdot" aria-label="Unread messages"></span>' : ''), 'messages-thread', `data-id="${esc(item.id)}"`)}</li>`).join('')}</ul><p class="hint">Choose a client with active Personal Support.</p>`}
+    <p class="error" role="status">${esc(requestError)}</p>`;
+  const updated = dialog.querySelector('textarea');
+  if (updated) {
+    updated.value = draft;
+    if (selection) {
+      updated.focus({ preventScroll: true });
+      updated.setSelectionRange(...selection);
+    }
+  }
+}
+
+async function loadConversation(thread, before, background = false) {
+  const current = conversation;
+  if (!current || current.loading) return;
+  if (current.thread?.id !== thread.id) {
+    Object.assign(current, { thread, rows: [], older: false, requestError: '', pending: null, seen: 0 });
+    current.dialog.replaceChildren();
+  }
+  current.loading = true;
+  try {
+    const { messages, older } = await messageAPI('read', { client_id: thread.id, ...(before ? { before_id: before } : {}) });
+    if (current !== conversation) return;
+    const previous = current.rows.at(-1)?.id;
+    const byId = new Map(current.rows.map(row => [row.id, row]));
+    for (const row of messages) byId.set(row.id, row);
+    current.rows = [...byId.values()].sort((a, b) => a.id - b.id);
+    if (before || current.drawnThread !== thread.id) current.older = older;
+    const latest = messages.at(-1)?.id;
+    if (!background || latest !== previous) {
+      current.requestError = '';
+      drawInbox(current);
+    }
+    current.drawnThread = thread.id;
+    if (!before && latest > (current.seen || 0)) {
+      await messageAPI('seen', { client_id: thread.id, seen_through: latest });
+      current.seen = latest;
+      await refreshInbox();
+    }
+  } catch (error) {
+    if (current !== conversation) return;
+    if (error.code === '42501') {
+      current.dialog.replaceChildren();
+      current.dialog.close();
+      await refreshInbox();
+      render();
+    } else {
+      current.requestError = error.message || 'The conversation could not be loaded.';
+      if (!background) drawInbox(current);
+    }
+  } finally { current.loading = false; }
+}
+
+async function openInbox() {
+  if (conversation || inbox.account !== user?.id || (!inbox.owner && !inbox.threads.length)) return;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'support-inbox';
+  dialog.setAttribute('aria-labelledby', 'messages-title');
+  const current = { dialog, thread: null, rows: [], older: false };
+  conversation = current;
+  dialog.addEventListener('close', () => {
+    conversation = undefined;
+    clearInterval(current.timer);
+    dialog.remove();
+    render();
+    $('[data-do="messages"]')?.focus({ preventScroll: true });
+  }, { once: true });
+  document.body.append(dialog);
+  drawInbox(current);
+  dialog.showModal();
+  if (!inbox.owner) await loadConversation(inbox.threads[0]);
+  if (current !== conversation) return;
+  current.timer = setInterval(() => {
+    if (current !== conversation) { clearInterval(current.timer); return; }
+    if (document.visibilityState === 'visible' && current.thread && !current.sending) {
+      void loadConversation(current.thread, undefined, true);
+    }
+  }, 15000);
+}
+
+async function sendSupportMessage(value, form) {
+  const current = conversation;
+  const body = value.trim();
+  if (!current?.thread || current.sending || !body) return;
+  const pending = current.pending?.body === body ? current.pending : { body, key: id() };
+  current.pending = pending;
+  current.sending = true;
+  try {
+    await messageAPI('send', { client_id: current.thread.id, body, message_key: pending.key });
+    if (current !== conversation) return;
+    current.pending = null;
+    form.reset();
+    await loadConversation(current.thread);
+  } catch (error) {
+    if (current !== conversation) return;
+    current.requestError = error.message || 'Message could not be sent. Try again.';
+    drawInbox(current);
+  } finally { current.sending = false; }
+}
 function socialTools() {
   const unread = activity().length > 0;
   const bell = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9M10 21h4"/></svg>';
-  return `<div class="toolbar social-tools">${btn('↻','reload-social','aria-label="Refresh friends"','social-icon')}${btn(bell + (unread ? '<span class="newdot" aria-hidden="true"></span>' : ''),'notifications',`aria-label="Notifications${unread ? ', new activity' : ''}" aria-haspopup="dialog"`,'social-icon')}</div>`;
+  const messageUnread = inbox.threads.some(thread => thread.unread);
+  const bubble = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H8l-5 4z"/></svg>';
+  const messages = inbox.account === user?.id && (inbox.owner || inbox.threads.length)
+    ? btn(bubble + (messageUnread ? '<span class="newdot" aria-hidden="true"></span>' : ''), 'messages', `aria-label="Personal Support messages${messageUnread ? ', unread' : ''}" aria-haspopup="dialog"`, 'social-icon') : '';
+  return `<div class="toolbar social-tools">${btn('↻','reload-social','aria-label="Refresh friends"','social-icon')}${btn(bell + (unread ? '<span class="newdot" aria-hidden="true"></span>' : ''),'notifications',`aria-label="Notifications${unread ? ', new activity' : ''}" aria-haspopup="dialog"`,'social-icon')}${messages}</div>`;
 }
 function showNotifications() {
   const dialog = $('#notifications');
@@ -233,13 +393,13 @@ function friendCard(person) {
       </div>
     </div>
     <div class="friend-shares"><h4>You're sharing</h4>${outgoing.map(sharingCard).join('') || '<p class="muted">No habits shared yet.</p>'}</div>
-    <div class="friend-shares"><h4>Shared with you</h4>${incoming.length ? sharedControls(person.id, start, end) + incoming.map(share => `<div class="shared-habit"><h5>${esc(share.habit.title)}</h5>${calendar(share.habit,start,end,true,share.owner_id)}${btn('Track this together','track-together',`data-id="${esc(share.habit_id)}" data-owner="${esc(share.owner_id)}"`,'quiet')}</div>`).join('') + '<p class="hint">Tap a day to suggest a correction.</p>' : '<p class="muted">No habits shared yet.</p>'}</div>
+    <div class="friend-shares"><h4>Shared with you</h4>${incoming.length ? sharedControls(person.id, start, end) + incoming.map(share => `<div class="shared-habit"><h5>${esc(share.habit.title)}</h5>${calendar(share.habit,start,end,true,share.owner_id)}${btn('Track this together','track-together',`data-id="${esc(share.habit_id)}" data-owner="${esc(share.owner_id)}"`,'quiet')}</div>`).join('') : '<p class="muted">No habits shared yet.</p>'}</div>
   </article>`;
 }
 
 function sharingCard(share) {
   const title = share.habit?.title || share.habit_id;
-  const recipient = share.friend_name || share.friend_id;
+  const recipient = share.friend_name || social.friends.find(friend => friend.id === share.friend_id)?.name || 'friend';
   return `<div class="social-card sharing-card">
     <span>${esc(title)}</span>
     ${btn('Stop sharing', 'unshare', `data-id="${esc(share.habit_id)}" data-friend="${esc(share.friend_id)}" aria-label="Stop sharing ${esc(title)} with ${esc(recipient)}"`, 'social-action')}
@@ -273,17 +433,18 @@ function socialPage() {
     </section>
     ${panelStart('edit-history','Edit history')}${social.edits.map(editHistoryEntry).join('') || '<p class="hint">Suggestions and decisions stay visible here.</p>'}</details>`;
 }
-function profilePage(){const xp=total(),level=Math.floor(Math.sqrt(xp/100))+1;return header('Personal space.','Your profile')+`<div class="profilehead"><div class="avatar">${esc(name().slice(0,2).toUpperCase())}</div><div><h2>${esc(name())}</h2><p class="muted">${esc(user.email)}</p></div></div><div class="stats"><div class="stat"><strong>${xp}</strong><span>Habit points</span></div><div class="stat"><strong>${level}</strong><span>Level</span></div><div class="stat"><strong>${social.friends.length}</strong><span>Accountability partners</span></div></div><div class="panel"><h2>Help</h2><p class="hint">Tracking, analytics, points, privacy and archived habits—explained in one place.</p><div class="toolbar foot">${btn('How Katheko works','help-open','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div></div><div class="panel"><h2>Resources</h2><p class="hint">Explore ideas from Mind &amp; Method to build habits, reflect and try new tools in daily life.</p><div class="toolbar foot"><a href="https://malavbadrakiya.blogspot.com/search/label/Mind%20%26%20Method" target="_blank" rel="noopener">Read Mind &amp; Method</a></div></div><div class="panel"><h2>Your data</h2><div class="toolbar foot">${btn('Export account','export')}${btn('Timezone: '+esc(state.timezone),'timezone')}${btn('Reload cloud data','reload')}${btn('Sign out','logout','','quiet')}${btn('Delete account','delete-account','','quiet')}</div><p class="hint status">${preview?'Sample account. Nothing is sent to the live app.':esc(saveStatus||'Connected to your account.')}</p></div>`+supportOwnerPanel();}
+function profilePage(){const xp=total(),level=Math.floor(Math.sqrt(xp/100))+1;return header('Personal space.','Your profile')+`<div class="profilehead"><div class="avatar">${esc(name().slice(0,2).toUpperCase())}</div><div><h2>${esc(name())}</h2><p class="muted">${esc(user.email)}</p></div></div><div class="stats"><div class="stat"><strong>${xp}</strong><span>Habit points</span></div><div class="stat"><strong>${level}</strong><span>Level</span></div><div class="stat"><strong>${social.friends.length}</strong><span>Accountability partners</span></div></div><div class="panel"><h2>Help</h2><p class="hint">Tracking, analytics, points, privacy and archived habits—explained in one place.</p><div class="toolbar foot">${btn('How Katheko works','help-open','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div></div><div class="panel"><h2>Extra resources</h2><p class="hint">Explore ideas from Mind &amp; Method to build habits, reflect and try new tools in daily life.</p><div class="toolbar foot"><a href="https://malavbadrakiya.blogspot.com/search/label/Mind%20%26%20Method" target="_blank" rel="noopener">Read Mind &amp; Method</a></div></div><div class="panel"><h2>Your data</h2><div class="toolbar foot">${btn('Export account','export')}${btn('Timezone: '+esc(state.timezone),'timezone')}${btn('Reload cloud data','reload')}${btn('Sign out','logout','','quiet')}${btn('Delete account','delete-account','','quiet')}</div><p class="hint status">${preview?'Sample account. Nothing is sent to the live app.':esc(saveStatus||'Connected to your account.')}</p></div>`+supportOwnerPanel();}
 function showHelp(){const dialog=$('#editor');dialog.innerHTML=`<p class="eyebrow">Help</p><h2>How Katheko works</h2><div class="help-document"><h3>The basic rhythm</h3><p>Log a habit on the day you complete it. Build habits mark an action done; break habits mark a day you successfully avoided the behaviour. Weekly targets are the main measure of consistency.</p><h3>Days, weeks and months</h3><p>Weeks run Monday–Sunday. Monthly targets include eligible days and scheduled target changes. Future days never count as complete, and changing the visible period does not change your data.</p><h3>Points</h3><p><strong>+10</strong> for a logged day and <strong>+30</strong> when a weekly target is met. Undoing a log recalculates points. Earlier V1 seasons, loops, notes and XP remain in your account export.</p><h3>Friends and privacy</h3><p>Friends only see habits you explicitly share. They can suggest corrections, but you decide whether to apply them. Stop sharing removes access without deleting your habit.</p><h3>Archived habits</h3><p>Archiving preserves a habit and its history. Restore it whenever you need it. Permanent deletion is only available from Archived habits and cannot be undone.</p></div><div class="toolbar foot">${btn('Close','close','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div>`;dialog.showModal();}
-function auth(){if(recovery)return `<div class="auth"><h1>Choose a new password.</h1><form class="form" data-form="password"><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><button class="primary">Update password</button></form></div>`;return `<div class="auth"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=57" alt="Kathēkō" width="580" height="120"></div><p class="eyebrow">Small actions. Stronger together.</p><h1>${authMode==='signup'?'Start with one habit.':'Welcome back.'}</h1>${authStatus()}<form class="form" data-form="auth">${authMode==='signup'?'<label>Name<input name="name" required maxlength="80" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" value="${esc(authEmail)}" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="${authMode==='signup'?'8':'1'}" autocomplete="${authMode==='signup'?'new-password':'current-password'}"></label><button class="primary">${authMode==='signup'?'Create account':'Sign in'}</button><p role="alert" id="autherror" class="error"></p></form><div class="foot">${btn(authMode==='signup'?'Already have an account?':'Create an account','auth-mode','','quiet')}${btn('Forgot password?','recover','','quiet')}${authNotice === 'pending' || authNotice === 'link-error' ? btn('Resend verification email','resend-signup','','quiet') : ''}</div><p class="foot"><a href="./personal-support.html">Explore personal support</a></p></div><dialog id="verify-email" aria-labelledby="verify-email-title"></dialog>`;}
+function auth(){if(recovery)return `<div class="auth"><h1>Choose a new password.</h1><form class="form" data-form="password"><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><button class="primary">Update password</button></form></div>`;return `<div class="auth"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=59" alt="Kathēkō" width="580" height="120"></div><p class="eyebrow">Appropriate Action, Taken Together.</p><h1>${authMode==='signup'?'Start with one habit.':'Welcome back.'}</h1>${authStatus()}<form class="form" data-form="auth">${authMode==='signup'?'<label>Name<input name="name" required maxlength="80" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" value="${esc(authEmail)}" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="${authMode==='signup'?'8':'1'}" autocomplete="${authMode==='signup'?'new-password':'current-password'}"></label><button class="primary">${authMode==='signup'?'Create account':'Sign in'}</button><p role="alert" id="autherror" class="error"></p></form><div class="foot">${btn(authMode==='signup'?'Already have an account?':'Create an account','auth-mode','','quiet')}${btn('Forgot password?','recover','','quiet')}${authNotice === 'pending' || authNotice === 'link-error' ? btn('Resend verification email','resend-signup','','quiet') : ''}</div><p class="foot"><a href="./personal-support.html">Explore personal support</a></p></div><dialog id="verify-email" aria-labelledby="verify-email-title"></dialog>`;}
 const tutorialSteps = [
-  ['Habits', 'Choose a habit', 'Open <strong>Habits</strong>. Tap the button at the top.', [['+ Habit', 'Open the form for a new habit.']]],
-  ['Habits', 'Set it up', 'Choose a name and set a weekly goal.', [['Habit name', 'Read 20 minutes'], ['Build a habit', 'Do something more often.'], ['Break a habit', 'Go without something.'], ['Days per week', 'Try 3 days. Then tap Save habit.']]],
-  ['Habits', 'Try logging a day', 'Tap the circle to mark today. Tap it again to undo.', []],
-  ['Social', 'Share with a friend', 'Open <strong>Social</strong> and search for a friend.', [['Connect', 'Send them a request.'], ['Share', 'Once they accept, choose which habit they can see.']]],
-  ['Analytics', 'See your progress', 'Open <strong>Analytics</strong> to see how close you are to your goal.', [['Week or Month', 'Choose how much time to look at.'], ['Read 20 minutes', '2 of 3 days logged.']]],
-  ['Profile', 'Find help again', 'Open <strong>Profile</strong> and look for <strong>Help</strong>.', [['Replay tutorial', 'Start these steps again whenever you need them.']]]
+  ['Habits', 'Choose a habit', 'In Habits, press + Habit to choose one change.', [['+ Habit', 'Open the form for a new habit.']]],
+  ['Habits', 'Set it up', 'Choose a build or break habit, set a weekly target and pick an icon. The green diamond is the default.', [['Habit name', 'Read 20 minutes'], ['Build a habit', 'Do something more often.'], ['Break a habit', 'Go without something.'], ['Days per week', 'Try 3 days.'], ['Habit icon', 'Pick a symbol or keep the diamond, then save.']]],
+  ['Habits', 'Try logging a day', 'Tick a build habit when you do it. Tick a break habit when you avoid it. Tap again to undo.', []],
+  ['Social', 'Share with a friend', 'Tap a day on a habit a friend shared with you to suggest a correction. Your friend decides whether to apply it.', [['Connect', 'Send them a request.'], ['Share', 'Once they accept, choose which habit they can see.'], ['Suggest a correction', 'Tap a day under Shared with you and explain why.']]],
+  ['Analytics', 'See your progress', 'Switch between a monthly and weekly view of your progress.', [['Week or Month', 'Choose how much time to look at.'], ['Read 20 minutes', '2 of 3 days logged.']]],
+  ['Profile', 'Find help again', 'Replay this guide from Help, explore Extra resources or email Malav to arrange a free introduction.', [['Replay tutorial', 'Start these steps again whenever you need them.']]]
 ];
+const tutorialClips = ['choose-habit', 'set-target', 'log-a-day', 'share-a-habit', 'review-progress', 'find-support'];
 let tutorial = null;
 
 function showTutorial(firstRun = false) {
@@ -305,20 +466,33 @@ function renderTutorial(focus = '#tutorial-title') {
   const { dialog, step, checked, firstRun, saving } = tutorial;
   const [section, title, instruction, cues] = tutorialSteps[step];
   const last = step === tutorialSteps.length - 1;
+  const play = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const video = `<video class="tutorial-video" controls muted playsinline ${play ? 'autoplay' : ''} preload="metadata" src="./tutorial/${tutorialClips[step]}.mp4" aria-label="Video walkthrough: ${title}"></video>`;
   const practice = step === 2;
   const progress = section === "Analytics" ? '<div class="bar" aria-hidden="true"><i style="width:67%"></i></div>' : "";
   const visual = practice
     ? `<div class="row"><div><strong>Read 20 minutes</strong><small>Today</small></div>${btn(checked ? '✓' : '○', 'tutorial-sample', `aria-label="Mark sample habit for today" aria-pressed="${checked}"`, checked ? 'selected' : '')}</div><p class="hint" role="status">${checked ? 'Marked for today.' : 'No tick for today.'}</p>`
     : `<dl>${cues.map(([label, detail]) => `<dt>${label}</dt><dd>${detail}</dd>`).join('')}</dl>${progress}`;
+  const playback = dialog.querySelector('video.tutorial-video');
+  const playbackTime = playback?.currentTime;
+  const paused = playback?.paused;
   dialog.innerHTML = `<p class="eyebrow">${section} · ${step + 1} of ${tutorialSteps.length}</p>
     <h2 id="tutorial-title" tabindex="-1" autofocus>${title}</h2>
     <p>${instruction}</p>
-    <div class="tutorial-example"><small class="muted">${practice ? 'Practice only' : 'Example screen'}</small>${visual}</div>
+    ${video}
+    ${last ? '<p><a href="./personal-support.html#intro" target="_blank" rel="noopener">Arrange a free introduction</a></p>' : ''}
+    ${practice ? '<div class="tutorial-example"><small class="muted">Practice only</small>' + visual + '</div>'
+      : '<details class="tutorial-example"><summary>Read the steps</summary>' + visual + '</details>'}
     <div class="toolbar foot">
       ${step ? btn('Back', 'tutorial-back') : ''}
       ${last ? btn('Add a habit', 'tutorial-add', '', 'primary') + btn('Done', 'tutorial-done') : btn('Next', 'tutorial-next', '', 'primary')}
       ${last ? '' : btn(firstRun ? 'Skip tutorial' : 'Close tutorial', 'tutorial-done', '', 'quiet')}
     </div><p class="hint" role="status">${saving ? 'Saving tutorial preference…' : ''}</p>`;
+  const next = dialog.querySelector('video.tutorial-video');
+  if (playback?.src && playback.src === next?.src && Number.isFinite(playbackTime)) {
+    next.currentTime = playbackTime;
+    if (paused) { next.autoplay = false; next.pause(); }
+  }
   if (saving) dialog.querySelectorAll('button').forEach(button => button.disabled = true);
   dialog.querySelector(focus).focus();
 }
@@ -362,9 +536,9 @@ function maybeShowTutorial() {
   if (state && !recovery && created >= Date.parse('2026-11-23T00:00:00Z') && !state.webTutorialVersion) showTutorial(true);
 }
 
-function openEditor(h){$('#editor').innerHTML=`<h2>${h?'Edit habit':'Start something good.'}</h2><form data-form="habit" class="form"><input type="hidden" name="id" value="${esc(h?.id||'')}"><label>Habit name<input name="title" required maxlength="80" value="${esc(h?.title||'')}" placeholder="Read 20 minutes" autofocus></label><label>Direction<select name="type"><option value="build">Build a habit</option><option value="break" ${h?.type==='break'?'selected':''}>Break a habit</option></select></label><label>Days per week<input name="target" type="number" min="1" max="7" required value="${h?.weeklyTarget||4}"></label>${h?'<p class="hint">Target changes begin next Monday. Earlier weeks keep their targets.</p>':''}<div class="toolbar"><button class="primary">Save habit</button>${btn('Cancel','close','','quiet')}${h?btn(h.archived?'Restore':'Archive','archive',`data-id="${h.id}"`,'quiet'):''}</div></form>`;$('#editor').showModal();}
+function openEditor(h){$('#editor').innerHTML=`<h2>${h?'Edit habit':'Start something good.'}</h2><form data-form="habit" class="form"><input type="hidden" name="id" value="${esc(h?.id||'')}"><label>Habit name<input name="title" required maxlength="80" value="${esc(h?.title||'')}" placeholder="Read 20 minutes" autofocus></label><label>Direction<select name="type"><option value="build">Build a habit</option><option value="break" ${h?.type==='break'?'selected':''}>Break a habit</option></select></label><label>Days per week<input name="target" type="number" min="1" max="7" required value="${h?.weeklyTarget||4}"></label>${habitIconPicker(h?.symbol)}${h?'<p class="hint">Target changes begin next Monday. Earlier weeks keep their targets.</p>':''}<div class="toolbar"><button class="primary">Save habit</button>${btn('Cancel','close','','quiet')}${h?btn(h.archived?'Restore':'Archive','archive',`data-id="${h.id}"`,'quiet'):''}</div></form>`;$('#editor').showModal();}
 async function refreshSocial() {
-  if (preview) { render(); return; }
+  if (preview) { await refreshInbox(); render(); return; }
   const account = user?.id;
   socialError = '';
   try {
@@ -376,7 +550,8 @@ async function refreshSocial() {
     if (account !== user?.id) return;
     socialError = 'Could not load your circle. '+e.message;
   }
-  if (!$('#notifications')?.open) render();
+  if (view === 'social') await refreshInbox();
+  if (!$('#notifications')?.open && !conversation) render();
 }
 async function rpc(fn,args){if(preview)return true;const {error}=await db.rpc(fn,args);if(error){toast(error.message);return false;}return true;}
 async function act(b){now=C.today(state?.timezone);const a=b.dataset.do,h=state?.habits.find(h=>h.id===b.dataset.id);if(busy)return;
@@ -388,6 +563,19 @@ if(a==='tutorial-sample'){tutorial.checked=!tutorial.checked;renderTutorial('[da
 if(a==='nav'){view=b.dataset.view;render();if(view==='social'||view==='profile')await refreshSocial();if(view==='analytics')await refreshSupport();if(view==='profile')await refreshSupportOwner();}
 if(a==='support-retry')await refreshSupport();
 if(a==='support-admin'&&supportOwner&&supportOwner===user?.id&&!supportAdminBusy){supportClient=null;supportAdmin();}
+if (a === 'messages') { await openInbox(); return; }
+if (a === 'messages-list' && conversation && !conversation.loading && !conversation.sending) {
+  Object.assign(conversation, { thread: null, drawnThread: null, older: false, pending: null, rows: [], requestError: '' });
+  drawInbox(conversation); return;
+}
+if (a === 'messages-thread') {
+  const thread = inbox.threads.find(item => item.id === b.dataset.id);
+  if (thread) await loadConversation(thread);
+  return;
+}
+if (a === 'messages-older' && conversation?.rows.length) {
+  await loadConversation(conversation.thread, conversation.rows[0].id); return;
+}
 if (a === 'notifications') { showNotifications(); return; }
 if (['shared-previous','shared-next','shared-today'].includes(a)) {
   const friend = b.dataset.friend;
@@ -426,7 +614,7 @@ if (a === 'resend-signup') {
   }
   return;
 }
-if(a==='recover'){const email=prompt('Your account email');if(email){const {error}=await db.auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin});if(error)throw error;toast('Check your email for a password reset link.');}}
+if(a==='recover'){const email=prompt('Your account email');if(email){const {error}=await db.auth.resetPasswordForEmail(email.trim(),{redirectTo:appEntry().href});if(error)throw error;toast('Check your email for a password reset link.');}}
 if(a==='timezone'){const timezone=prompt('Account timezone (for example Europe/London or Asia/Kolkata)',state.timezone);if(timezone){try{C.today(timezone);}catch{throw Error('Enter a valid timezone, such as Europe/London.');}await mutate(()=>state.timezone=timezone);now=C.today(state.timezone);render();}}
 if(a==='reload-social')await refreshSocial();
 if(a==='reload'){if(preview){toast('Preview data stays in this session.');return;}try{await load();render();}catch(e){toast('Could not reload. Your current view is preserved.');}}
@@ -440,9 +628,10 @@ if(a==='suggest'){const s=social.shares.find(s=>s.habit_id===b.dataset.id&&s.own
 if(a==='track-together'){const shared=social.shares.find(s=>s.habit_id===b.dataset.id&&s.owner_id===b.dataset.owner);if(!shared)return;if(state.habits.some(h=>h.sharedOrigin===shared.owner_id+':'+shared.habit_id)){toast('Already in your habits.');return;}const newId=id();if(await mutate(()=>state.habits.push({id:newId,userId:user.id,title:shared.habit.title,type:shared.habit.type||'build',weeklyTarget:C.target(shared.habit,now),startDate:now,createdAt:new Date().toISOString(),logs:{},sharedOrigin:shared.owner_id+':'+shared.habit_id}))){if(preview)social.shares.push({owner_id:user.id,friend_id:shared.owner_id,habit_id:newId,habit:state.habits.find(h=>h.id===newId),friend_name:shared.owner_name});else await rpc('katheko_v2_share',{habit:newId,friend:shared.owner_id,enabled:true});toast('Added to your habits. Each of you keeps your own progress.');await refreshSocial();}}
 if(a==='resolve'){if(await rpc('katheko_v2_resolve',{edit_id:b.dataset.id,accept_edit:b.dataset.accept==='true'})){if(!preview)await load();await refreshSocial();}}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act(b).catch(err=>toast(err.message));});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)return act(b).catch(err=>toast(err.message));});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const d=Object.fromEntries(new FormData(f)),submit=f.querySelector('[type=submit],button:not([type])');if(submit)submit.disabled=true;try{
 if(['support-find','support-access','support-publish'].includes(f.dataset.form)){await submitSupport(f.dataset.form,d,f);return;}
+if(f.dataset.form==='support-message'){await sendSupportMessage(d.body, f);return;}
 if(f.dataset.form==='password'){const {error}=await db.auth.updateUser({password:d.password});if(error)throw error;recovery=false;await load();render();toast('Password updated.');}
 if (f.dataset.form === 'auth') {
   const signup = authMode === 'signup';
@@ -453,13 +642,19 @@ if (f.dataset.form === 'auth') {
   if (result.error) throw result.error;
   if (signup && !result.data?.session) verificationSent(email);
 }
-if(f.dataset.form==='habit'){if(!d.title.trim())return;const target=Number(d.target);if(!Number.isInteger(target)||target<1||target>7)throw Error('Choose 1–7 days.');await mutate(()=>{const h=state.habits.find(x=>x.id===d.id);if(h){h.title=d.title.trim();h.type=d.type;if(h.weeklyTarget!==target){h.targetHistory ||= [{from:h.startDate,target:h.weeklyTarget}];const from=C.add(C.monday(now),7);h.targetHistory=h.targetHistory.filter(t=>t.from!==from);h.targetHistory.push({from,target});h.weeklyTarget=target;}}else state.habits.push({id:id(),userId:user.id,title:d.title.trim(),type:d.type,weeklyTarget:target,startDate:now,createdAt:new Date().toISOString(),logs:{}});});}
+if(f.dataset.form==='habit'){if(!d.title.trim())return;const target=Number(d.target);if(!Number.isInteger(target)||target<1||target>7)throw Error('Choose 1–7 days.');await mutate(()=>{const h=state.habits.find(x=>x.id===d.id);if(h){h.title=d.title.trim();h.type=d.type;h.symbol=C.habitIcon(d.symbol ?? h.symbol).id;if(h.weeklyTarget!==target){h.targetHistory ||= [{from:h.startDate,target:h.weeklyTarget}];const from=C.add(C.monday(now),7);h.targetHistory=h.targetHistory.filter(t=>t.from!==from);h.targetHistory.push({from,target});h.weeklyTarget=target;}}else state.habits.push({id:id(),userId:user.id,title:d.title.trim(),type:d.type,symbol:C.habitIcon(d.symbol).id,weeklyTarget:target,startDate:now,createdAt:new Date().toISOString(),logs:{}});});}
 if(f.dataset.form==='search'){if(preview){social.results=[{id:'sample-new',display_name:'Jordan Lee'}];render();}else{const query=d.query.trim().replace(/[%_,().]/g,'');if(query.length<2)throw Error('Enter at least two letters.');const {data,error}=await db.rpc('katheko_v2_search',{query});if(error)throw error;social.results=data;render();if(!data.length)toast('No matching people.');}}
 if(f.dataset.form==='share'){if(preview){const h=state.habits.find(h=>h.id===d.habit);social.shares.push({owner_id:user.id,friend_id:d.friend,habit_id:h.id,habit:h,friend_name:social.friends.find(x=>x.id===d.friend)?.name});render();}else if(await rpc('katheko_v2_share',{habit:d.habit,friend:d.friend,enabled:true}))await refreshSocial();}
 if(f.dataset.form==='suggest'){if(preview){social.edits.unshift({id:id(),owner_id:d.owner,habit_id:d.habit,actor_name:'You',log_date:d.date,completed:d.completed==='true',reason:d.reason,status:'pending'});render();toast('Suggestion sent for approval.');}else if(await rpc('katheko_v2_suggest',{owner:d.owner,habit:d.habit,log_day:d.date,done:d.completed==='true',note:d.reason}))await refreshSocial();}
 }catch(err){if(f.dataset.form==='auth'&&$('#autherror'))$('#autherror').textContent=err.message;else toast(err.message);}finally{if(submit)submit.disabled=false;}});
+function appEntry() {
+  return new URL(location.pathname.startsWith('/app/') ? '/app/' : '/', location.origin);
+}
+
 function signupRedirect() {
-  return new URL('/?verify=signup', location.origin).href;
+  const entry = appEntry();
+  entry.searchParams.set('verify', 'signup');
+  return entry.href;
 }
 
 function authStatus() {
@@ -516,7 +711,7 @@ async function boot() {
       render();
       maybeShowTutorial();
     }
-    db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){closeTutorial(false);recovery=true;render();return;}if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION')return;setTimeout(async()=>{if(session?.user?.id===user?.id && state)return;closeTutorial(false);supportRequest++;support={account:null,state:'loading',entries:[]};supportOwner=null;supportClient=null;user=session?.user||null;state=null;seenActivity={};sharedWeeks.clear();social={friends:[],incoming:[],outgoing:[],shares:[],edits:[],results:[]};try{if(user){authNotice='';authEmail='';await load();restoreSeen();await refreshSocial();}render();maybeShowTutorial();if(user&&view==='analytics')await refreshSupport();if(user&&view==='profile')await refreshSupportOwner();}catch(e){loadError(e);}},0);});
+    db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){closeTutorial(false);recovery=true;render();return;}if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION')return;setTimeout(async()=>{if(session?.user?.id===user?.id && state)return;conversation?.dialog.close();inbox={account:null,owner:false,threads:[]};closeTutorial(false);supportRequest++;support={account:null,state:'loading',entries:[]};supportOwner=null;supportClient=null;user=session?.user||null;state=null;seenActivity={};sharedWeeks.clear();social={friends:[],incoming:[],outgoing:[],shares:[],edits:[],results:[]};try{if(user){authNotice='';authEmail='';await load();restoreSeen();await refreshSocial();}render();maybeShowTutorial();if(user&&view==='analytics')await refreshSupport();if(user&&view==='profile')await refreshSupportOwner();}catch(e){loadError(e);}},0);});
   } catch (error) {
     loadError(error);
   }

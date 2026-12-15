@@ -2,6 +2,10 @@
 
 Vanilla JavaScript web app using Supabase Auth and user_state. Four routes: Habits, Social, Analytics, Profile.
 
+## December review build
+
+The v58 source adds the captioned video walkthrough, the Personal Support inbox and an assets-only Cloudflare build. See [the public site build](website/README.md). The existing app remains independently runnable from this folder. The inbox appears after the new RPC recognises an active client or verified owner. The sample app demonstrates the inbox without using Supabase.
+
 ## Local review
 
 Serve this folder with a static HTTP server. Open preview-v2.html for an isolated sample-data preview, or index.html for Supabase authentication. The latter requires the reviewed v2 SQL migration before saving or using Social.

@@ -239,14 +239,10 @@ test('Social and Analytics start with independently collapsed sections', async (
   assert.match(a.root.innerHTML, /data-panel="targets" open><summary>/);
 });
 
-test('locked Analytics cards link to the public personal support page', async () => {
+test('inactive Analytics shows no premium tiles or calls to purchase', async () => {
   const a = app();
   await click(a, 'nav', {view:'analytics'});
-  assert.match(a.root.innerHTML, /Meeting notes &amp; reflections/);
-  assert.match(a.root.innerHTML, /Personalised resources &amp; tips/);
-  assert.equal((a.root.innerHTML.match(/Premium · Locked/g) || []).length, 2);
-  assert.match(a.root.innerHTML, /href="\.\/personal-support\.html"/);
-  assert.doesNotMatch(a.root.innerHTML, /Make the first step smaller/);
+  assert.doesNotMatch(a.root.innerHTML, /support-card|Premium · Locked|Explore personal support|Meeting notes &amp; reflections/);
 });
 
 test('active support membership shows private preview content in both sections', async () => {
@@ -256,4 +252,54 @@ test('active support membership shows private preview content in both sections',
   assert.match(a.root.innerHTML, /Make the first step smaller/);
   assert.match(a.root.innerHTML, /A cue you already have/);
   assert.doesNotMatch(a.root.innerHTML, /Premium · Locked/);
+});
+
+test('signup begins directly from the website and verifies back to the nested app', async () => {
+  let signup;
+  const db = {auth: {
+    getSession: async () => ({data: {session: null}}),
+    onAuthStateChange() {},
+    async signUp(details) { signup = details; return {data: {session: null}}; }
+  }};
+  const a = app(false, db, new URL('https://katheko.co.uk/app/?signup=1'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(a.root.innerHTML, /Create account/);
+  const form = {
+    dataset: {form: 'auth'},
+    fields: {email: 'new@example.com', name: 'New user', password: 'example-password'},
+    querySelector: () => ({})
+  };
+  await a.events.submit({target: {closest: () => form}, preventDefault() {}});
+  assert.equal(signup.options.emailRedirectTo, 'https://katheko.co.uk/app/?verify=signup');
+});
+
+test('tutorial uses separate in-app videos and retains the practice tick', async () => {
+  const a = app();
+  await click(a, 'tutorial-open');
+  assert.match(a.dialogs[0].innerHTML, /tutorial\/choose-habit\.mp4/);
+  await click(a, 'tutorial-next');
+  await click(a, 'tutorial-next');
+  assert.match(a.dialogs[0].innerHTML, /tutorial\/log-a-day\.mp4/);
+  await click(a, 'tutorial-sample');
+  assert.match(a.dialogs[0].innerHTML, /aria-pressed="true"/);
+});
+
+test('habit icons default to the diamond and persist through edit', async () => {
+  const a = app();
+  await click(a, 'new');
+  assert.equal((a.editor.innerHTML.match(/name="symbol"/g) || []).length, 18);
+  assert.match(a.editor.innerHTML, /value="diamond" checked/);
+  const form = {
+    dataset: {form:'habit'}, fields: {title:'Take a walk', type:'build', target:'3', symbol:'path'},
+    querySelector: () => ({})
+  };
+  await a.events.submit({target: {closest: () => form}, preventDefault() {}});
+  const added = a.root.innerHTML.match(/<article class="habit">([\s\S]*?Take a walk[\s\S]*?)<\/article>/g);
+  assert.match(added.at(-1), /M 3 19 L 8 11/);
+  const id = a.root.innerHTML.match(/data-do="edit" data-id="([^"]+)"(?=[^>]*aria-label="Edit Take a walk")/)?.[1];
+  assert.ok(id);
+  await click(a, 'edit', {id});
+  assert.match(a.editor.innerHTML, /value="path" checked/);
+  assert.equal(require('./v2-core').habitIcon('☾').id, 'moon');
+  assert.equal(require('./v2-core').habitIcon('unused').id, 'diamond');
 });
