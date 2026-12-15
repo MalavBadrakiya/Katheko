@@ -1,5 +1,5 @@
-const CACHE_NAME='katheko-webapp-v60';
-const ASSETS=['./','./index.html','./v2.css?v=60','./v2-core.js?v=60','./v2.js?v=60','./manifest.json?v=60','./assets/katheko-wordmark.svg?v=60','./assets/katheko-icon-192.png?v=60','./assets/katheko-icon-512.png?v=60','./assets/katheko-logo.png?v=60'];
+const CACHE_NAME='katheko-webapp-v61';
+const ASSETS=['./','./index.html','./v2.css?v=61','./v2-core.js?v=61','./v2.js?v=61','./manifest.json?v=61','./assets/katheko-wordmark.svg?v=61','./assets/katheko-icon-192.png?v=61','./assets/katheko-icon-512.png?v=61','./assets/katheko-logo.png?v=61'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('katheko-webapp-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||!ASSETS.some(a=>new URL(a,self.location.href).href===u.href))return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE_NAME).then(c=>c.put(e.request,copy));}return r;}).catch(()=>caches.match(e.request)));});

@@ -170,6 +170,7 @@ test('the final tutorial action opens the real habit form', async () => {
   await click(a,'tutorial-open');
   for (let step=0;step<5;step++) await click(a,'tutorial-next');
   assert.match(a.dialogs[0].innerHTML,/Find help again/);
+  assert.match(a.dialogs[0].innerHTML,/href="https:\/\/katheko\.co\.uk\/personal-support\/#intro"[^>]*>Arrange a free introduction/);
   await click(a,'tutorial-add');
   assert.equal(a.dialogs.length,0);
   assert.equal(a.editor.open,true);
@@ -185,6 +186,8 @@ test('Profile owns the consolidated help document', async () => {
   assert.doesNotMatch(a.root.innerHTML,/About these numbers/);
   await click(a,'nav',{view:'profile'});
   assert.match(a.root.innerHTML,/How Katheko works/);
+  assert.match(a.root.innerHTML,/href="https:\/\/katheko\.co\.uk\/personal-support\/#intro"[^>]*>Arrange a free introduction/);
+  assert.doesNotMatch(a.root.innerHTML,/buy\.stripe\.com/);
   assert.doesNotMatch(a.root.innerHTML,/A clear points system/);
   await click(a,'help-open');
   assert.equal(a.editor.open,true);

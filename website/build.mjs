@@ -15,11 +15,11 @@ await mkdir(join(output, 'app', 'assets'), { recursive: true });
 for (const name of ['index.html', '404.html', 'site.css', '_headers', '_redirects']) {
   await copyFile(join(website, name), join(output, name));
 }
-for (const route of ['pricing', 'download']) {
+for (const route of ['personal-support', 'pricing', 'download']) {
   await cp(join(website, route), join(output, route), { recursive: true });
 }
 for (const name of ['index.html', 'config.js', 'v2.js', 'v2-core.js', 'v2.css', 'manifest.json',
-  'service-worker.js', 'personal-support.html', 'personal-support.css', 'personal-support-payment.html']) {
+  'service-worker.js']) {
   if (!demo || !['config.js', 'index.html', 'service-worker.js'].includes(name)) {
     await copyFile(join(web, name), join(output, 'app', name));
   }

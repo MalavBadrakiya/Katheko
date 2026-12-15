@@ -112,3 +112,5 @@
 .icon-options input:checked + span { color: var(--accent); border-color: var(--accent); background: #283420; }
 .icon-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .habit-symbol svg { display: block; width: 1.3rem; height: 1.3rem; }
+
+.button-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none}.button-link:hover{background:#242a32}

@@ -1,0 +1,20 @@
+.support-main { padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+.site-kicker { color: var(--lime); font-weight: 650; }
+.site-hero { display: grid; grid-template-columns: 1.8fr 1fr; align-items: end; gap: clamp(1.5rem, 4vw, 3rem); padding-block: clamp(3rem, 8vw, 7rem); }
+.site-hero h1 { font-size: clamp(2.55rem, 6vw, 5rem); }
+.site-lead { max-width: 65ch; font-size: clamp(1.05rem, 2vw, 1.3rem); margin-block: 1.25rem; }
+.site-aside h2 { font-size: 1.35rem; }
+.support-main .section > p, .site-intro > p { max-width: 65ch; }
+.site-grid { display: grid; gap: 1rem; margin-top: 1.3rem; }
+.site-grid-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-card { padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--border); border-radius: .85rem; background: var(--card); }
+.site-card p:last-child { margin-bottom: 0; }
+.site-member, .site-intro { border-color: #52734b; background: #17261b; }
+.site-intro .actions { margin-top: 1.25rem; overflow-wrap: anywhere; }
+.site-payment { margin: clamp(2.5rem, 6vw, 4.5rem) auto; max-width: 54rem; overflow-wrap: anywhere; }
+.site-payment h1 { font-size: clamp(2.2rem, 5vw, 4rem); }
+.site-payment h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin-top: 2rem; }
+.site-payment summary { cursor: pointer; }
+@media (max-width: 730px) {
+  .site-hero, .site-grid { grid-template-columns: 1fr; }
+}

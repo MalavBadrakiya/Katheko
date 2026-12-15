@@ -1,4 +1,10 @@
 {
+  "redirects": [
+    { "source": "/personal-support", "destination": "https://katheko.co.uk/personal-support/", "permanent": true },
+    { "source": "/personal-support.html", "destination": "https://katheko.co.uk/personal-support/", "permanent": true },
+    { "source": "/personal-support-payment", "destination": "https://katheko.co.uk/personal-support/payment/", "permanent": true },
+    { "source": "/personal-support-payment.html", "destination": "https://katheko.co.uk/personal-support/payment/", "permanent": true }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {

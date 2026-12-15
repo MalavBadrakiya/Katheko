@@ -1,3 +1,11 @@
 /app /app/ 301
 /pricing /pricing/ 301
 /download /download/ 301
+/personal-support /personal-support/ 301
+/personal-support/payment /personal-support/payment/ 301
+/app/personal-support /personal-support/ 301
+/app/personal-support.html /personal-support/ 301
+/app/personal-support/ /personal-support/ 301
+/app/personal-support-payment /personal-support/payment/ 301
+/app/personal-support-payment.html /personal-support/payment/ 301
+/app/personal-support-payment/ /personal-support/payment/ 301
