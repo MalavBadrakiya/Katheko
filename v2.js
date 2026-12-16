@@ -23,7 +23,7 @@ function toast(s){let el=$('#v2toast');if(!el){el=document.createElement('div');
 function seed(){user={id:'preview-user',email:'malav@example.com',user_metadata:{display_name:'Malav'}};state=C.normalise({},user);state.habits=[['Read 20 minutes','build',5,'↗'],['Move your body','build',4,'◈'],['No late-night scrolling','break',6,'☾'],['Write a little','build',3,'✎']].map(([title,type,weeklyTarget,symbol],i)=>({id:'habit-'+i,userId:user.id,title,type,weeklyTarget,symbol,startDate:C.add(now,-25),createdAt:new Date().toISOString(),logs:Object.fromEntries(C.dates(C.add(now,-25),now).filter((d,n)=>(n+i)%7<weeklyTarget&&d!==now).map(d=>[d,true]))}));social.friends=[{id:'friend-1',name:'Alex Morgan',xp:460,gain:100,myGain:160},{id:'friend-2',name:'Priya Shah',xp:590,gain:230,myGain:160}];social.shares=[{owner_id:'friend-1',friend_id:user.id,habit_id:'shared-reading',owner_name:'Alex Morgan',habit:{id:'shared-reading',title:'Read 20 minutes',startDate:C.add(now,-20),weeklyTarget:5,logs:{[C.add(now,-1)]:true}}},{owner_id:'friend-2',friend_id:user.id,habit_id:'shared-writing',owner_name:'Priya Shah',habit:{id:'shared-writing',title:'Morning pages',startDate:C.add(now,-21),weeklyTarget:3,logs:{}}},{owner_id:user.id,friend_id:'friend-1',habit_id:'habit-1',friend_name:'Alex Morgan',habit:state.habits[1]}];}
 async function load(){const {data,error}=await db.from('user_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;state=C.normalise(data?.data,user);revision=data?.updated_at||null;now=C.today(state.timezone);}
 async function mutate(change){if(busy)return;const previous=JSON.parse(JSON.stringify(state));change();if(preview){render();return true;}busy=true;saveStatus='Saving…';render();try{const {data,error}=await db.rpc('katheko_v2_save',{payload:state,expected_revision:revision});if(error)throw error;revision=data;saveStatus='Saved';return true;}catch(e){state=previous;saveStatus='Not saved';toast(e.message?.includes('conflict')?'Updated elsewhere. Reload before making more changes.':`Could not save: ${e.message}`);return false;}finally{busy=false;render();}}
-function render(){const root=$('#app');for(const panel of root.querySelectorAll('details[data-panel]'))expandedPanels.set(panel.dataset.panel,panel.open);if(!state||recovery){root.innerHTML=auth();return;}const icons={habits:'◈',social:'◎',analytics:'▥',profile:'△'};root.innerHTML=`<div class="shell"><aside class="rail"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=61" alt="Kathēkō" width="580" height="120"></div><nav aria-label="Main navigation">${Object.keys(icons).map(k=>btn(`<span class="navicon" aria-hidden="true">${icons[k]}</span><span>${k[0].toUpperCase()+k.slice(1)}${k==='social'&&activity().length?' <span class="newdot" aria-label="New circle activity"></span>':''}</span>`,'nav',`data-view="${k}" aria-current="${view===k?'page':'false'}"`,'navitem '+(view===k?'active':''))).join('')}</nav><div class="railfooter">Appropriate Action,<br>Taken Together.<br><br>${preview?'Interactive preview':esc(saveStatus)}</div></aside><main><div class="brand mobilelabel"><img src="./assets/katheko-wordmark.svg?v=61" alt="Kathēkō" width="580" height="120"></div>${preview?'<div class="notice">Preview · sample people and data</div>':''}${({habits:habitPage,social:socialPage,analytics:analyticsPage,profile:profilePage}[view])()}</main></div><dialog id="editor"></dialog><dialog id="notifications" aria-labelledby="notification-title"></dialog>`;if(busy)root.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function render(){const root=$('#app');for(const panel of root.querySelectorAll('details[data-panel]'))expandedPanels.set(panel.dataset.panel,panel.open);if(!state||recovery){root.innerHTML=auth();return;}const icons={habits:'◈',social:'◎',analytics:'▥',profile:'△'};if(supportOwner === user?.id)icons.clients='≡';root.innerHTML=`<div class="shell"><aside class="rail"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=62" alt="Kathēkō" width="580" height="120"></div><nav class="${icons.clients?'owner-nav':''}" aria-label="Main navigation">${Object.keys(icons).map(k=>btn(`<span class="navicon" aria-hidden="true">${icons[k]}</span><span>${k[0].toUpperCase()+k.slice(1)}${k==='social'&&(activity().length||inbox.threads.some(thread=>thread.unread))?' <span class="newdot" aria-label="New social activity"></span>':''}</span>`,'nav',`data-view="${k}" aria-current="${view===k?'page':'false'}"`,'navitem '+(view===k?'active':''))).join('')}</nav><div class="railfooter">Appropriate Action,<br>Taken Together.<br><br>${preview?'Interactive preview':esc(saveStatus)}</div></aside><main><div class="brand mobilelabel"><img src="./assets/katheko-wordmark.svg?v=62" alt="Kathēkō" width="580" height="120"></div>${preview?'<div class="notice">Preview · sample people and data</div>':''}${({habits:habitPage,social:socialPage,analytics:analyticsPage,profile:profilePage,clients:ownerPage}[view])()}</main></div><dialog id="editor"></dialog><dialog id="notifications" aria-labelledby="notification-title"></dialog>`;if(busy)root.querySelectorAll('button').forEach(b=>b.disabled=true);}
 function header(title,sub,action=''){return `<header class="top"><div><p class="eyebrow">${sub}</p><h1>${title}</h1></div>${action}</header>`;}
 function period(){if(mode==='day')return [cursor,cursor];if(mode==='week'){const a=C.monday(cursor);return[a,C.add(a,6)];}const a=cursor.slice(0,7)+'-01',d=new Date(a+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return[a,C.add(d.toISOString().slice(0,10),-1)];}
 function periodControls(){const[a,b]=period();return `<div class="row wrap"><div class="seg" aria-label="Period">${(view==='analytics'?['week','month']:['day','week','month']).map(k=>btn(k[0].toUpperCase()+k.slice(1),'mode',`data-mode="${k}" aria-pressed="${mode===k}"`,mode===k?'selected':'')).join('')}</div><div class="toolbar">${btn('‹','previous','aria-label="Previous period"')}<span class="period">${mode==='month'?fmt(a,{month:'long',year:'numeric'}):a===b?fmt(a):fmt(a)+' – '+fmt(b)}</span>${btn('›','next',`aria-label="Next period" ${b>=now?'disabled':''}`)}${cursor!==now?btn('Today','today','','quiet'):''}</div></div>`;}
@@ -47,7 +47,6 @@ function panelStart(key, title) {
 let support = { account: null, state: 'loading', entries: [] };
 let supportRequest = 0;
 let supportOwner = null;
-let supportClient = null;
 
 const supportTypes = [
   { kind: 'reflection', title: 'Meeting notes & reflections', description: 'Revisit what we discussed, what you learnt and what you want to try next.', empty: 'Your meeting notes will appear here after they are shared.' },
@@ -106,7 +105,8 @@ async function refreshSupport() {
 }
 
 async function refreshSupportOwner() {
-  if (preview || !user) return;
+  if (!user) return;
+  if (preview) { supportOwner = previewOwner ? user.id : null; return; }
   const account = user.id;
   try {
     const { data, error } = await db.rpc('katheko_support_is_owner');
@@ -116,78 +116,215 @@ async function refreshSupportOwner() {
     if (user?.id !== account) return;
     supportOwner = null;
   }
-  if (view === 'profile' && !$('#editor')?.open) render();
+  if (!$('#editor')?.open) render();
 }
 
-function supportOwnerPanel() {
-  if (!supportOwner || supportOwner !== user?.id) return '';
-  return '<section class="panel"><h2>Manage personal support</h2><p class="hint">Find a client by their confirmed account email, manage access and publish to their Analytics.</p>' +
-    btn('Manage a client', 'support-admin') + '</section>';
-}
+const ownerWorkspace = { members: [], search: '', offset: 0, client: null, draft: null, loadError: '', loading: false };
+let workspaceRequest = 0;
+let sharedWithMalav = new Set();
+const previewOwner = preview && query.get('owner') === '1';
+const sampleMembers = [
+  { id: 'sample-1', name: 'Alex Morgan', email: 'alex@example.com', verified: true, support_active: true, unread: true },
+  { id: 'sample-2', name: 'Priya Shah', email: 'priya@example.com', verified: true, support_active: false, unread: false },
+  { id: 'sample-3', name: 'Sam Lee', email: 'sam@example.com', verified: false, support_active: false, unread: false }
+];
 
-function supportAdmin() {
-  const editor = $('#editor');
-  const client = supportClient;
-  editor.innerHTML = '<h2>Manage personal support</h2><form class="form" data-form="support-find">' +
-    '<label>Client account email<input type="email" name="email" maxlength="254" required value="' + esc(client?.email || '') + '"></label>' +
-    '<div class="toolbar"><button class="primary">Find account</button>' + btn('Close', 'close') + '</div></form>' +
-    (client ? '<p data-support-client>Selected client: <strong>' + esc(client.email) + '</strong> · ' + (client.active ? 'Access active' : 'Access locked') + '</p>' +
-      '<form class="form" data-form="support-access"><button>' + (client.active ? 'Revoke access' : 'Grant access') + '</button></form>' +
-      (client.active ? '<form class="form" data-form="support-publish"><label>Section<select name="kind"><option value="reflection">Meeting notes &amp; reflections</option><option value="resource">Personalised resources &amp; tips</option></select></label>' +
-        '<label>Title<input name="title" maxlength="120" required></label><label>What to share<textarea name="body" rows="5" maxlength="5000" required></textarea></label>' +
-        '<label>Resource link (optional, resources only)<input name="url" type="url" maxlength="2048"></label><button class="primary">Publish to client</button></form>' : '') : '') +
-    '<p data-support-message role="status"></p>';
-  if (!editor.open) editor.showModal();
-}
-
-let supportAdminBusy = false;
-async function submitSupport(action, fields, form) {
-  const account = user?.id;
-  if (!account || supportOwner !== account || supportAdminBusy) return;
-  const editor = $('#editor');
-  const message = editor.querySelector('[data-support-message]');
-  const isCurrent = () => user?.id === account && supportOwner === account && editor === $('#editor') && editor.open;
-  supportAdminBusy = true;
-  for (const button of editor.querySelectorAll('form button')) button.disabled = true;
-  message.textContent = '';
-  try {
-    if (action === 'support-find') {
-      supportClient = null;
-      for (const previous of editor.querySelectorAll('[data-support-client], form:not([data-form="support-find"])')) previous.remove();
-      const email = fields.email.trim();
-      const { data: clientId, error } = await db.rpc('katheko_support_find_client', { account_email: email });
-      if (error || !clientId) throw Error(error?.message || 'No account matches that email.');
-      const { data, error: accessError } = await db.from('katheko_support_access').select('active').eq('user_id', clientId).maybeSingle();
-      if (accessError) throw Error('Could not check client access.');
-      if (isCurrent()) { supportClient = { id: clientId, email, active: data?.active === true }; supportAdmin(); }
+async function callWorkspace(operation, account, options = {}) {
+  if (previewOwner) {
+    const member = sampleMembers.find(item => item.id === account);
+    if (operation === 'accounts') {
+      return sampleMembers.filter(item => (item.name+' '+item.email).toLowerCase().includes(options.search.toLowerCase()));
+    }
+    if (operation === 'client') {
+      return { ...member, timezone: 'Europe/London', habits: account === 'sample-1' ? state.habits.slice(0, 2) : [],
+        drafts: member.drafts || [], published: member.published || [] };
+    }
+    member.drafts ||= [];
+    member.published ||= [];
+    if (operation === 'save_draft') {
+      member.drafts = [{ ...options, id: options.draft_id }, ...member.drafts.filter(draft => draft.id !== options.draft_id)];
     } else {
-      const client = supportClient;
-      if (!client) return;
-      if (action === 'support-access') {
-        const active = !client.active;
-        if (!confirm((active ? 'Grant' : 'Revoke') + ' personal support access for ' + client.email + '?')) return;
-        const { error } = await db.rpc('katheko_support_set_access', { client_id: client.id, enabled: active });
-        if (error) throw Error('Could not update access. Try again.');
-        if (isCurrent()) { supportClient = { ...client, active }; supportAdmin(); }
-      }
-      if (action === 'support-publish' && client.active) {
-        if (!fields.title.trim() || !fields.body.trim()) throw Error('Enter a title and a note before publishing.');
-        const resource = fields.url.trim();
-        if (resource && (fields.kind !== 'resource' || !supportURL(resource))) throw Error('Use an HTTPS resource link in Personalised resources & tips.');
-        if (!confirm('Publish this entry to ' + client.email + '?')) return;
-        const { error } = await db.from('katheko_support_entries').insert({
-          user_id: client.id, kind: fields.kind, title: fields.title.trim(), body: fields.body.trim(), resource_url: resource || null
-        });
-        if (error) throw Error('Could not publish the entry. Check that the client still has access.');
-        if (isCurrent()) { form.reset(); message.textContent = 'Published to ' + client.email + '.'; }
-      }
+      const draft = member.drafts.find(item => item.id === options.draft_id);
+      member.drafts = member.drafts.filter(item => item.id !== options.draft_id);
+      if (operation === 'publish' && draft) member.published.unshift(draft);
+    }
+    return {};
+  }
+  const { data, error } = await db.rpc('katheko_owner_workspace', { operation, account, options });
+  if (error) throw error;
+  return data;
+}
+
+async function loadOwnerWorkspace(clientId = null) {
+  if (supportOwner !== user?.id || !user) return;
+  const request = ++workspaceRequest;
+  ownerWorkspace.loading = true;
+  ownerWorkspace.loadError = '';
+  ownerWorkspace.draft = null;
+  if (!clientId || ownerWorkspace.client?.id !== clientId) ownerWorkspace.client = null;
+  render();
+  try {
+    if (clientId) {
+      const person = await callWorkspace('client', clientId);
+      if (request === workspaceRequest) ownerWorkspace.client = person;
+    } else {
+      const members = await callWorkspace('accounts', null, { search: ownerWorkspace.search, offset: ownerWorkspace.offset });
+      if (request === workspaceRequest) ownerWorkspace.members = members;
     }
   } catch (error) {
-    if (isCurrent()) message.textContent = error.message;
+    if (request === workspaceRequest) ownerWorkspace.loadError = error.message || 'Could not load the workspace.';
   } finally {
-    supportAdminBusy = false;
-    if (isCurrent()) for (const button of editor.querySelectorAll('form button')) button.disabled = false;
+    if (request === workspaceRequest) {
+      ownerWorkspace.loading = false;
+      if (view === 'clients') render();
+    }
   }
+}
+
+async function refreshOwnerView() {
+  const request = workspaceRequest;
+  const current = ownerWorkspace.client;
+  await refreshInbox();
+  if (!current || view !== 'clients' || ownerWorkspace.draft || request !== workspaceRequest) return;
+  try {
+    const person = await callWorkspace('client', current.id);
+    if (request !== workspaceRequest || view !== 'clients' || ownerWorkspace.draft) return;
+    if (JSON.stringify(person) !== JSON.stringify(ownerWorkspace.client)) {
+      ownerWorkspace.client = person;
+      render();
+    }
+  } catch (error) {
+    if (request === workspaceRequest && view === 'clients' && error.code === '42501') {
+      ownerWorkspace.client = null;
+      ownerWorkspace.members = [];
+      ownerWorkspace.loadError = 'Owner access is no longer available.';
+      render();
+    }
+  }
+}
+
+function ownerHabitHistory(habit, timezone) {
+  const date = C.today(timezone);
+  const range = C.week(habit, date, date);
+  const dates = Object.keys(habit.logs || {}).filter(day => /^\d{4}-\d\d-\d\d$/.test(day) && C.completed(habit, day, date)).sort().reverse();
+  const description = habit.archived ? 'Archived' : habit.type === 'break' ? 'Break' : 'Build';
+  return '<details class="panel" data-panel="client-habit-'+esc(habit.id)+'"><summary><strong>'+esc(habit.title)+'</strong> · '+
+    esc(description)+' · '+range.done+'/'+range.goal+' this week</summary>'+
+    '<p class="hint">'+C.streak(habit, date)+' week streak · '+dates.length+' total logged days</p>'+
+    (dates.length ? '<ul class="owner-history">'+dates.map(day => '<li><time datetime="'+esc(day)+'">'+esc(fmt(day,{day:'numeric',month:'short',year:'numeric'}))+'</time></li>').join('')+'</ul>' : '<p class="hint">No days logged yet.</p>')+'</details>';
+}
+
+function ownerPage() {
+  const { members, client, search, offset, loading, loadError, draft } = ownerWorkspace;
+  const accountHeading = client ? 'Client overview' : 'Clients';
+  const status = loading ? '<p role="status">Loading…</p>' : loadError ? '<p class="error" role="status">'+esc(loadError)+'</p>' : '';
+  const top = header(accountHeading, 'Owner workspace', btn('Inbox'+(inbox.owner&&inbox.threads.some(thread=>thread.unread)?' <span class="newdot" aria-label="Unread messages"></span>':''), 'messages'));
+  if (supportOwner !== user?.id) return header('Personal space.', 'Your profile');
+  if (!client) {
+    return top + '<form class="form owner-search" data-form="owner-search"><label>Search accounts<input name="search" maxlength="254" value="'+esc(search)+'" placeholder="Name or email"></label><button type="submit">Search</button></form>'+status+
+      (members.length ? '<ul class="owner-members">' + members.map(person => '<li><button data-do="owner-client" data-id="'+esc(person.id)+'"><strong>'+esc(person.name)+'</strong><span>'+esc(person.email || '')+'</span><small>'+
+        (person.verified ? person.support_active ? 'Personal Support active' : 'Registered' : 'Email verification pending')+
+        (person.unread ? ' · Unread message' : '')+'</small></button></li>').join('')+'</ul>' : loading ? '' : '<p class="hint">No matching accounts.</p>')+
+      '<div class="toolbar">'+(offset ? btn('Previous accounts', 'owner-page', 'data-direction="-1"') : '')+
+      (members.length === 50 ? btn('Next accounts', 'owner-page', 'data-direction="1"') : '')+'</div>';
+  }
+  const composer = draft ? '<form class="form panel" data-form="owner-draft"><label>Section<select name="kind"><option value="reflection" '+(draft.kind==='reflection'?'selected':'')+'>Meeting notes &amp; reflections</option><option value="resource" '+(draft.kind==='resource'?'selected':'')+'>Personalised resources &amp; tips</option></select></label>'+
+    '<label>Title<input name="title" maxlength="120" required value="'+esc(draft.title)+'"></label><label>What to share<textarea name="body" maxlength="5000" rows="5" required>'+esc(draft.body)+'</textarea></label>'+
+    '<label>HTTPS link (optional, resources only)<input type="url" name="resource_url" maxlength="2048" value="'+esc(draft.resource_url)+'"></label>'+
+    '<div class="toolbar"><button class="primary">Save private draft</button>'+btn('Cancel','owner-draft-close')+'</div></form>' : '';
+  return top+'<div class="toolbar">'+btn('Back to clients','owner-clients')+'</div>'+
+    '<section class="panel"><h2>'+esc(client.name)+'</h2><p class="hint">'+esc(client.email || '')+'</p><div class="toolbar">'+
+      (client.verified ? btn('Message', 'owner-message') + btn(client.support_active ? 'End Personal Support' : 'Grant Personal Support', 'owner-access') : '<span class="hint">Email verification pending</span>')+'</div></section>'+status+
+    '<section><h2>Shared habits</h2>'+(client.habits.length ? client.habits.map(habit=>ownerHabitHistory(habit,client.timezone)).join('') : '<p class="hint">This person hasn’t shared a habit with you.</p>')+'</section>'+
+    '<section class="panel"><h2>Meeting notes and resources</h2><p class="hint">Drafts are private. Publishing sends the entry to '+esc(client.name)+'’s Analytics.</p>'+
+      (client.support_active ? '' : '<p class="hint">Personal Support must be active to publish.</p>')+
+      btn('New draft','owner-new-draft')+composer+
+      client.drafts.map(item=>'<article class="owner-entry"><h3>'+esc(item.title)+'</h3><p>'+esc(item.body)+'</p><div class="toolbar">'+btn('Edit draft','owner-edit-draft','data-id="'+esc(item.id)+'"')+
+        (client.support_active ? btn('Publish','owner-publish','data-id="'+esc(item.id)+'"','primary') : '')+btn('Discard','owner-discard','data-id="'+esc(item.id)+'"','quiet')+'</div></article>').join('')+
+      (client.published.length ? '<details><summary>Published to client</summary>'+client.published.map(item=>'<article class="owner-entry"><h3>'+esc(item.title)+'</h3><p>'+esc(item.body)+'</p>'+(supportURL(item.resource_url)?'<a href="'+esc(item.resource_url)+'" rel="noopener" target="_blank">Open resource</a>':'')+'</article>').join('')+'</details>' : '')+'</section>';
+}
+
+async function ownerAction(action, button) {
+  if (supportOwner !== user?.id || ownerWorkspace.loading) return;
+  const client = ownerWorkspace.client;
+  if (action === 'owner-clients') return loadOwnerWorkspace();
+  if (action === 'owner-client') return loadOwnerWorkspace(button.dataset.id);
+  if (action === 'owner-page') {
+    ownerWorkspace.offset = Math.max(0, ownerWorkspace.offset + 50 * Number(button.dataset.direction));
+    return loadOwnerWorkspace();
+  }
+  if (!client) return;
+  if (action === 'owner-message') {
+    await refreshInbox();
+    return openInbox({ id: client.id, name: client.name }, button);
+  }
+  if (action === 'owner-draft-close' || action === 'owner-new-draft' || action === 'owner-edit-draft') {
+    ownerWorkspace.draft = action === 'owner-draft-close' ? null : action === 'owner-new-draft'
+      ? { id: id(), kind: 'reflection', title: '', body: '', resource_url: '' }
+      : client.drafts.find(item => item.id === button.dataset.id);
+    return render();
+  }
+  const descriptions = {
+    'owner-access': (client.support_active ? 'End' : 'Grant') + ' Personal Support for ' + client.name + '?',
+    'owner-publish': 'Publish this draft to ' + client.name + '’s Analytics?',
+    'owner-discard': 'Discard this private draft?'
+  };
+  if (!descriptions[action] || !confirm(descriptions[action])) return;
+  const session = user.id;
+  button.disabled = true;
+  try {
+    if (action === 'owner-access') {
+      if (previewOwner) sampleMembers.find(person => person.id === client.id).support_active = !client.support_active;
+      else {
+        const { error } = await db.rpc('katheko_support_set_access',{client_id: client.id, enabled: !client.support_active});
+        if (error) throw error;
+      }
+    } else {
+      await callWorkspace(action === 'owner-publish' ? 'publish' : 'discard_draft', client.id, { draft_id: button.dataset.id });
+    }
+    if (user?.id === session && ownerWorkspace.client?.id === client.id && view === 'clients') {
+      await loadOwnerWorkspace(client.id);
+    }
+  } catch (error) { if (user?.id === session) toast(error.message); }
+  finally { button.disabled = false; }
+}
+
+async function saveOwnerDraft(fields) {
+  const client = ownerWorkspace.client;
+  const draft = ownerWorkspace.draft;
+  if (supportOwner !== user?.id || !client || !draft) return;
+  const resource = fields.resource_url.trim();
+  if (resource && (fields.kind !== 'resource' || !supportURL(resource))) throw Error('Use an HTTPS link for a personalised resource.');
+  if (!fields.title.trim() || !fields.body.trim()) throw Error('Enter a title and text before saving.');
+  const session = user.id;
+  await callWorkspace('save_draft', client.id, { ...fields, draft_id: draft.id });
+  if (user?.id === session && view === 'clients' && ownerWorkspace.client?.id === client.id) {
+    await loadOwnerWorkspace(client.id);
+    toast('Private draft saved.');
+  }
+}
+
+async function shareHabitWithMalav(habit = null) {
+  const session = user?.id;
+  const editor = $('#editor');
+  let selected;
+  if (preview) {
+    if (habit) {
+      if (sharedWithMalav.has(habit.id)) sharedWithMalav.delete(habit.id);
+      else sharedWithMalav.add(habit.id);
+    }
+    selected = [...sharedWithMalav];
+  } else {
+    const { data, error } = await db.rpc('katheko_owner_sharing', habit ? { habit: habit.id, enabled: !sharedWithMalav.has(habit.id) } : {});
+    if (error) throw error;
+    selected = data;
+  }
+  if (session !== user?.id || view !== 'profile') return;
+  sharedWithMalav = new Set(selected);
+  editor.innerHTML = '<h2>Share habits with Malav</h2><p class="hint">Choose which habits Malav can see, including their full log history. You can stop sharing at any time.</p><ul class="owner-members">'+
+    state.habits.map(item=>'<li>'+btn(esc(item.title)+' · '+(sharedWithMalav.has(item.id)?'Stop sharing':'Share with Malav'),'owner-share-toggle','data-id="'+esc(item.id)+'" aria-pressed="'+sharedWithMalav.has(item.id)+'"')+'</li>').join('')+'</ul>'+
+    (!state.habits.length?'<p class="hint">Add a habit before sharing it.</p>':'')+'<div class="toolbar">'+btn('Done','close')+'</div>';
+  if (!editor.open) editor.showModal();
 }
 
 function analyticsPage(){
@@ -210,9 +347,9 @@ let previewSeen = 0;
 async function messageAPI(operation, data = {}) {
   if (preview) {
     const thread = { id: user.id, name: 'Malav', unread: previewSeen < 1 };
-    if (operation === 'status') return { owner: false, threads: [thread] };
+    if (operation === 'status') return previewOwner ? {owner:true,threads:[sampleMembers[0]]} : { owner: false, threads: [thread] };
     if (operation === 'seen') previewSeen = Math.max(previewSeen, data.seen_through);
-    if (operation === 'send') previewMessages.push({ id: previewMessages.length + 1, body: data.body, from_owner: false });
+    if (operation === 'send') previewMessages.push({ id: previewMessages.length + 1, body: data.body, from_owner: previewOwner });
     if (operation === 'read') return { messages: previewMessages, older: false };
     return {};
   }
@@ -229,7 +366,7 @@ async function refreshInbox() {
     const data = await messageAPI('status');
     if (account !== user?.id) return;
     inbox = { account, ...data };
-    if (conversation?.thread && !inbox.threads.some(thread => thread.id === conversation.thread.id)) {
+    if (!inbox.owner && conversation?.thread && !inbox.threads.some(thread => thread.id === conversation.thread.id)) {
       conversation.dialog.close();
     }
   } catch {
@@ -243,7 +380,7 @@ function drawInbox(current) {
   const input = dialog.querySelector('textarea');
   const draft = input?.value || '';
   const selection = input === document.activeElement ? [input.selectionStart, input.selectionEnd] : null;
-  dialog.innerHTML = `<header class="row"><h2 id="messages-title">${thread ? esc(thread.name) : 'Personal Support messages'}</h2><form method="dialog"><button>Close</button></form></header>
+  dialog.innerHTML = `<header class="row"><h2 id="messages-title">${thread ? esc(thread.name) : 'Inbox'}</h2><form method="dialog"><button>Close</button></form></header>
     ${thread ? `${inbox.owner ? btn('All conversations', 'messages-list', '', 'quiet') : ''}
       ${older ? btn('Load older messages', 'messages-older', '', 'quiet') : ''}
       <ul class="message-list" aria-label="Conversation">${rows.map(row => {
@@ -254,7 +391,7 @@ function drawInbox(current) {
       }).join('')}</ul>
       ${rows.length ? '' : '<p class="hint">No messages yet.</p>'}
       <form data-form="support-message" class="form"><label>Message<textarea name="body" maxlength="2000" required></textarea></label><p class="hint">Send a note about your habits or next action. This inbox is checked periodically.</p><button class="primary">Send</button></form>`
-      : `<ul class="notification-list">${inbox.threads.map(item => `<li>${btn(esc(item.name) + (item.unread ? ' <span class="newdot" aria-label="Unread messages"></span>' : ''), 'messages-thread', `data-id="${esc(item.id)}"`)}</li>`).join('')}</ul><p class="hint">Choose a client with active Personal Support.</p>`}
+      : `<ul class="notification-list">${inbox.threads.map(item => `<li>${btn(esc(item.name) + (item.unread ? ' <span class="newdot" aria-label="Unread messages"></span>' : ''), 'messages-thread', `data-id="${esc(item.id)}"`)}</li>`).join('')}</ul><p class="hint">Start a new conversation from Clients.</p>`}
     <p class="error" role="status">${esc(requestError)}</p>`;
   const updated = dialog.querySelector('textarea');
   if (updated) {
@@ -307,7 +444,7 @@ async function loadConversation(thread, before, background = false) {
   } finally { current.loading = false; }
 }
 
-async function openInbox() {
+async function openInbox(initialThread = null, opener = document.activeElement) {
   if (conversation || inbox.account !== user?.id || (!inbox.owner && !inbox.threads.length)) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'support-inbox';
@@ -319,12 +456,12 @@ async function openInbox() {
     clearInterval(current.timer);
     dialog.remove();
     render();
-    $('[data-do="messages"]')?.focus({ preventScroll: true });
+    (opener?.isConnected ? opener : $('[data-do="messages"]'))?.focus({ preventScroll: true });
   }, { once: true });
   document.body.append(dialog);
   drawInbox(current);
   dialog.showModal();
-  if (!inbox.owner) await loadConversation(inbox.threads[0]);
+  if (initialThread || !inbox.owner) await loadConversation(initialThread || inbox.threads[0]);
   if (current !== conversation) return;
   current.timer = setInterval(() => {
     if (current !== conversation) { clearInterval(current.timer); return; }
@@ -359,7 +496,7 @@ function socialTools() {
   const messageUnread = inbox.threads.some(thread => thread.unread);
   const bubble = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H8l-5 4z"/></svg>';
   const messages = inbox.account === user?.id && (inbox.owner || inbox.threads.length)
-    ? btn(bubble + (messageUnread ? '<span class="newdot" aria-hidden="true"></span>' : ''), 'messages', `aria-label="Personal Support messages${messageUnread ? ', unread' : ''}" aria-haspopup="dialog"`, 'social-icon') : '';
+    ? btn(bubble + (messageUnread ? '<span class="newdot" aria-hidden="true"></span>' : ''), 'messages', `aria-label="Messages with Malav${messageUnread ? ', unread' : ''}" aria-haspopup="dialog"`, 'social-icon') : '';
   return `<div class="toolbar social-tools">${btn('↻','reload-social','aria-label="Refresh friends"','social-icon')}${btn(bell + (unread ? '<span class="newdot" aria-hidden="true"></span>' : ''),'notifications',`aria-label="Notifications${unread ? ', new activity' : ''}" aria-haspopup="dialog"`,'social-icon')}${messages}</div>`;
 }
 function showNotifications() {
@@ -434,9 +571,9 @@ function socialPage() {
     </section>
     ${panelStart('edit-history','Edit history')}${social.edits.map(editHistoryEntry).join('') || '<p class="hint">Suggestions and decisions stay visible here.</p>'}</details>`;
 }
-function profilePage(){const xp=total(),level=Math.floor(Math.sqrt(xp/100))+1;return header('Personal space.','Your profile')+`<div class="profilehead"><div class="avatar">${esc(name().slice(0,2).toUpperCase())}</div><div><h2>${esc(name())}</h2><p class="muted">${esc(user.email)}</p></div></div><div class="stats"><div class="stat"><strong>${xp}</strong><span>Habit points</span></div><div class="stat"><strong>${level}</strong><span>Level</span></div><div class="stat"><strong>${social.friends.length}</strong><span>Accountability partners</span></div></div><div class="panel"><h2>Help</h2><p class="hint">Tracking, analytics, points, privacy and archived habits—explained in one place.</p><div class="toolbar foot">${btn('How Katheko works','help-open','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div></div><section class="panel"><h2>Personal support</h2><div class="toolbar foot"><a class="button-link" href="${freeIntroductionURL}" target="_blank" rel="noopener">Arrange a free introduction</a></div></section><div class="panel"><h2>Extra resources</h2><p class="hint">Explore ideas from Mind &amp; Method to build habits, reflect and try new tools in daily life.</p><div class="toolbar foot"><a href="https://malavbadrakiya.blogspot.com/search/label/Mind%20%26%20Method" target="_blank" rel="noopener">Read Mind &amp; Method</a></div></div><div class="panel"><h2>Your data</h2><div class="toolbar foot">${btn('Export account','export')}${btn('Timezone: '+esc(state.timezone),'timezone')}${btn('Reload cloud data','reload')}${btn('Sign out','logout','','quiet')}${btn('Delete account','delete-account','','quiet')}</div><p class="hint status">${preview?'Sample account. Nothing is sent to the live app.':esc(saveStatus||'Connected to your account.')}</p></div>`+supportOwnerPanel();}
-function showHelp(){const dialog=$('#editor');dialog.innerHTML=`<p class="eyebrow">Help</p><h2>How Katheko works</h2><div class="help-document"><h3>The basic rhythm</h3><p>Log a habit on the day you complete it. Build habits mark an action done; break habits mark a day you successfully avoided the behaviour. Weekly targets are the main measure of consistency.</p><h3>Days, weeks and months</h3><p>Weeks run Monday–Sunday. Monthly targets include eligible days and scheduled target changes. Future days never count as complete, and changing the visible period does not change your data.</p><h3>Points</h3><p><strong>+10</strong> for a logged day and <strong>+30</strong> when a weekly target is met. Undoing a log recalculates points. Earlier V1 seasons, loops, notes and XP remain in your account export.</p><h3>Friends and privacy</h3><p>Friends only see habits you explicitly share. They can suggest corrections, but you decide whether to apply them. Stop sharing removes access without deleting your habit.</p><h3>Private support chats</h3><p>Private support chats are between you and Malav. You can use the inbox while your support is active. Chats are deleted 90 days after support ends.</p><h3>Archived habits</h3><p>Archiving preserves a habit and its history. Restore it whenever you need it. Permanent deletion is only available from Archived habits and cannot be undone.</p></div><div class="toolbar foot">${btn('Close','close','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div>`;dialog.showModal();}
-function auth(){if(recovery)return `<div class="auth"><h1>Choose a new password.</h1><form class="form" data-form="password"><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><button class="primary">Update password</button></form></div>`;return `<div class="auth"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=61" alt="Kathēkō" width="580" height="120"></div><p class="eyebrow">Appropriate Action, Taken Together.</p><h1>${authMode==='signup'?'Start with one habit.':'Welcome back.'}</h1>${authStatus()}<form class="form" data-form="auth">${authMode==='signup'?'<label>Name<input name="name" required maxlength="80" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" value="${esc(authEmail)}" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="${authMode==='signup'?'8':'1'}" autocomplete="${authMode==='signup'?'new-password':'current-password'}"></label><button class="primary">${authMode==='signup'?'Create account':'Sign in'}</button><p role="alert" id="autherror" class="error"></p></form><div class="foot">${btn(authMode==='signup'?'Already have an account?':'Create an account','auth-mode','','quiet')}${btn('Forgot password?','recover','','quiet')}${authNotice === 'pending' || authNotice === 'link-error' ? btn('Resend verification email','resend-signup','','quiet') : ''}</div><p class="foot"><a href="${freeIntroductionURL}" target="_blank" rel="noopener">Arrange a free introduction</a></p></div><dialog id="verify-email" aria-labelledby="verify-email-title"></dialog>`;}
+function profilePage(){const xp=total(),level=Math.floor(Math.sqrt(xp/100))+1;return header('Personal space.','Your profile')+`<div class="profilehead"><div class="avatar">${esc(name().slice(0,2).toUpperCase())}</div><div><h2>${esc(name())}</h2><p class="muted">${esc(user.email)}</p></div></div><div class="stats"><div class="stat"><strong>${xp}</strong><span>Habit points</span></div><div class="stat"><strong>${level}</strong><span>Level</span></div><div class="stat"><strong>${social.friends.length}</strong><span>Accountability partners</span></div></div><div class="panel"><h2>Help</h2><p class="hint">Tracking, analytics, points, privacy and archived habits—explained in one place.</p><div class="toolbar foot">${btn('How Katheko works','help-open','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div></div><section class="panel"><h2>Personal support</h2><div class="toolbar foot">${btn('Share habits with Malav','owner-share')}<a class="button-link" href="${freeIntroductionURL}" target="_blank" rel="noopener">Arrange a free introduction</a></div></section><div class="panel"><h2>Extra resources</h2><p class="hint">Explore ideas from Mind &amp; Method to build habits, reflect and try new tools in daily life.</p><div class="toolbar foot"><a href="https://malavbadrakiya.blogspot.com/search/label/Mind%20%26%20Method" target="_blank" rel="noopener">Read Mind &amp; Method</a></div></div><div class="panel"><h2>Your data</h2><div class="toolbar foot">${btn('Export account','export')}${btn('Timezone: '+esc(state.timezone),'timezone')}${btn('Reload cloud data','reload')}${btn('Sign out','logout','','quiet')}${btn('Delete account','delete-account','','quiet')}</div><p class="hint status">${preview?'Sample account. Nothing is sent to the live app.':esc(saveStatus||'Connected to your account.')}</p></div>`;}
+function showHelp(){const dialog=$('#editor');dialog.innerHTML=`<p class="eyebrow">Help</p><h2>How Katheko works</h2><div class="help-document"><h3>The basic rhythm</h3><p>Log a habit on the day you complete it. Build habits mark an action done; break habits mark a day you successfully avoided the behaviour. Weekly targets are the main measure of consistency.</p><h3>Days, weeks and months</h3><p>Weeks run Monday–Sunday. Monthly targets include eligible days and scheduled target changes. Future days never count as complete, and changing the visible period does not change your data.</p><h3>Points</h3><p><strong>+10</strong> for a logged day and <strong>+30</strong> when a weekly target is met. Undoing a log recalculates points. Earlier V1 seasons, loops, notes and XP remain in your account export.</p><h3>Friends and privacy</h3><p>Friends only see habits you explicitly share. They can suggest corrections, but you decide whether to apply them. Stop sharing removes access without deleting your habit.</p><h3>Messages with Malav</h3><p>You can message Malav from Social on any plan. Messages exchanged during paid support are deleted 90 days after that support period ends. Other messages are kept while you have an account.</p><h3>Archived habits</h3><p>Archiving preserves a habit and its history. Restore it whenever you need it. Permanent deletion is only available from Archived habits and cannot be undone.</p></div><div class="toolbar foot">${btn('Close','close','','primary')}${btn('Replay tutorial','tutorial-open','','quiet')}</div>`;dialog.showModal();}
+function auth(){if(recovery)return `<div class="auth"><h1>Choose a new password.</h1><form class="form" data-form="password"><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><button class="primary">Update password</button></form></div>`;return `<div class="auth"><div class="brand"><img src="./assets/katheko-wordmark.svg?v=62" alt="Kathēkō" width="580" height="120"></div><p class="eyebrow">Appropriate Action, Taken Together.</p><h1>${authMode==='signup'?'Start with one habit.':'Welcome back.'}</h1>${authStatus()}<form class="form" data-form="auth">${authMode==='signup'?'<label>Name<input name="name" required maxlength="80" autocomplete="name"></label>':''}<label>Email<input name="email" type="email" value="${esc(authEmail)}" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="${authMode==='signup'?'8':'1'}" autocomplete="${authMode==='signup'?'new-password':'current-password'}"></label><button class="primary">${authMode==='signup'?'Create account':'Sign in'}</button><p role="alert" id="autherror" class="error"></p></form><div class="foot">${btn(authMode==='signup'?'Already have an account?':'Create an account','auth-mode','','quiet')}${btn('Forgot password?','recover','','quiet')}${authNotice === 'pending' || authNotice === 'link-error' ? btn('Resend verification email','resend-signup','','quiet') : ''}</div><p class="foot"><a href="${freeIntroductionURL}" target="_blank" rel="noopener">Arrange a free introduction</a></p></div><dialog id="verify-email" aria-labelledby="verify-email-title"></dialog>`;}
 const tutorialSteps = [
   ['Habits', 'Choose a habit', 'In Habits, press + Habit to choose one change.', [['+ Habit', 'Open the form for a new habit.']]],
   ['Habits', 'Set it up', 'Choose a build or break habit, set a weekly target and pick an icon. The green diamond is the default.', [['Habit name', 'Read 20 minutes'], ['Build a habit', 'Do something more often.'], ['Break a habit', 'Go without something.'], ['Days per week', 'Try 3 days.'], ['Habit icon', 'Pick a symbol or keep the diamond, then save.']]],
@@ -551,8 +688,8 @@ async function refreshSocial() {
     if (account !== user?.id) return;
     socialError = 'Could not load your circle. '+e.message;
   }
-  if (view === 'social') await refreshInbox();
-  if (!$('#notifications')?.open && !conversation) render();
+  await refreshInbox();
+  if (view !== 'clients' && !$('#notifications')?.open && !conversation) render();
 }
 async function rpc(fn,args){if(preview)return true;const {error}=await db.rpc(fn,args);if(error){toast(error.message);return false;}return true;}
 async function act(b){now=C.today(state?.timezone);const a=b.dataset.do,h=state?.habits.find(h=>h.id===b.dataset.id);if(busy)return;
@@ -561,9 +698,15 @@ if(a==='help-open'){showHelp();return;}
 if(a==='tutorial-done'||a==='tutorial-add'){await finishTutorial(a==='tutorial-add');return;}
 if(a==='tutorial-next'||a==='tutorial-back'){tutorial.step+=a==='tutorial-next'?1:-1;renderTutorial();return;}
 if(a==='tutorial-sample'){tutorial.checked=!tutorial.checked;renderTutorial('[data-do="tutorial-sample"]');return;}
-if(a==='nav'){view=b.dataset.view;render();if(view==='social'||view==='profile')await refreshSocial();if(view==='analytics')await refreshSupport();if(view==='profile')await refreshSupportOwner();}
+if(a==='nav'){view=b.dataset.view;render();if(view==='social'||view==='profile')await refreshSocial();if(view==='analytics')await refreshSupport();if(view==='clients'){await refreshInbox();await loadOwnerWorkspace();}}
 if(a==='support-retry')await refreshSupport();
-if(a==='support-admin'&&supportOwner&&supportOwner===user?.id&&!supportAdminBusy){supportClient=null;supportAdmin();}
+if (a === 'owner-share' || a === 'owner-share-toggle') {
+  b.disabled = true;
+  try { await shareHabitWithMalav(a === 'owner-share-toggle' ? h : null); } catch (error) { toast(error.message); }
+  finally { b.disabled = false; }
+  return;
+}
+if (a.startsWith('owner-')) { await ownerAction(a,b); return; }
 if (a === 'messages') { await openInbox(); return; }
 if (a === 'messages-list' && conversation && !conversation.loading && !conversation.sending) {
   Object.assign(conversation, { thread: null, drawnThread: null, older: false, pending: null, rows: [], requestError: '' });
@@ -631,7 +774,6 @@ if(a==='resolve'){if(await rpc('katheko_v2_resolve',{edit_id:b.dataset.id,accept
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)return act(b).catch(err=>toast(err.message));});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const d=Object.fromEntries(new FormData(f)),submit=f.querySelector('[type=submit],button:not([type])');if(submit)submit.disabled=true;try{
-if(['support-find','support-access','support-publish'].includes(f.dataset.form)){await submitSupport(f.dataset.form,d,f);return;}
 if(f.dataset.form==='support-message'){await sendSupportMessage(d.body, f);return;}
 if(f.dataset.form==='password'){const {error}=await db.auth.updateUser({password:d.password});if(error)throw error;recovery=false;await load();render();toast('Password updated.');}
 if (f.dataset.form === 'auth') {
@@ -643,6 +785,8 @@ if (f.dataset.form === 'auth') {
   if (result.error) throw result.error;
   if (signup && !result.data?.session) verificationSent(email);
 }
+if(f.dataset.form==='owner-search'){ownerWorkspace.search=d.search.trim();ownerWorkspace.offset=0;await loadOwnerWorkspace();}
+if(f.dataset.form==='owner-draft') await saveOwnerDraft(d);
 if(f.dataset.form==='habit'){if(!d.title.trim())return;const target=Number(d.target);if(!Number.isInteger(target)||target<1||target>7)throw Error('Choose 1–7 days.');await mutate(()=>{const h=state.habits.find(x=>x.id===d.id);if(h){h.title=d.title.trim();h.type=d.type;h.symbol=C.habitIcon(d.symbol ?? h.symbol).id;if(h.weeklyTarget!==target){h.targetHistory ||= [{from:h.startDate,target:h.weeklyTarget}];const from=C.add(C.monday(now),7);h.targetHistory=h.targetHistory.filter(t=>t.from!==from);h.targetHistory.push({from,target});h.weeklyTarget=target;}}else state.habits.push({id:id(),userId:user.id,title:d.title.trim(),type:d.type,symbol:C.habitIcon(d.symbol).id,weeklyTarget:target,startDate:now,createdAt:new Date().toISOString(),logs:{}});});}
 if(f.dataset.form==='search'){if(preview){social.results=[{id:'sample-new',display_name:'Jordan Lee'}];render();}else{const query=d.query.trim().replace(/[%_,().]/g,'');if(query.length<2)throw Error('Enter at least two letters.');const {data,error}=await db.rpc('katheko_v2_search',{query});if(error)throw error;social.results=data;render();if(!data.length)toast('No matching people.');}}
 if(f.dataset.form==='share'){if(preview){const h=state.habits.find(h=>h.id===d.habit);social.shares.push({owner_id:user.id,friend_id:d.friend,habit_id:h.id,habit:h,friend_name:social.friends.find(x=>x.id===d.friend)?.name});render();}else if(await rpc('katheko_v2_share',{habit:d.habit,friend:d.friend,enabled:true}))await refreshSocial();}
@@ -696,7 +840,7 @@ async function finishEmailVerification() {
 
 async function boot() {
   if (preview) {
-    seed();restoreSeen();render();
+    seed();supportOwner = previewOwner ? user.id : null;restoreSeen();render();
     if (query.has('tutorial')) showTutorial(true);
     return;
   }
@@ -708,17 +852,17 @@ async function boot() {
       const {data,error} = await db.auth.getSession();
       if (error) throw error;
       user = data.session?.user || null;
-      if (user) { await load(); restoreSeen(); await refreshSocial(); }
+      if (user) { await load(); await refreshSupportOwner(); restoreSeen(); await refreshSocial(); }
       render();
       maybeShowTutorial();
     }
-    db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){closeTutorial(false);recovery=true;render();return;}if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION')return;setTimeout(async()=>{if(session?.user?.id===user?.id && state)return;conversation?.dialog.close();inbox={account:null,owner:false,threads:[]};closeTutorial(false);supportRequest++;support={account:null,state:'loading',entries:[]};supportOwner=null;supportClient=null;user=session?.user||null;state=null;seenActivity={};sharedWeeks.clear();social={friends:[],incoming:[],outgoing:[],shares:[],edits:[],results:[]};try{if(user){authNotice='';authEmail='';await load();restoreSeen();await refreshSocial();}render();maybeShowTutorial();if(user&&view==='analytics')await refreshSupport();if(user&&view==='profile')await refreshSupportOwner();}catch(e){loadError(e);}},0);});
+    db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){closeTutorial(false);recovery=true;render();return;}if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION')return;setTimeout(async()=>{if(session?.user?.id===user?.id && state)return;conversation?.dialog.close();inbox={account:null,owner:false,threads:[]};closeTutorial(false);supportRequest++;support={account:null,state:'loading',entries:[]};supportOwner=null;workspaceRequest++;Object.assign(ownerWorkspace,{members:[],search:'',offset:0,client:null,draft:null,loadError:'',loading:false});sharedWithMalav.clear();view='habits';user=session?.user||null;state=null;seenActivity={};sharedWeeks.clear();social={friends:[],incoming:[],outgoing:[],shares:[],edits:[],results:[]};try{if(user){authNotice='';authEmail='';await load();await refreshSupportOwner();restoreSeen();await refreshSocial();}render();maybeShowTutorial();if(user&&view==='analytics')await refreshSupport();}catch(e){loadError(e);}},0);});
   } catch (error) {
     loadError(error);
   }
 }
 function loadError(e){$('#app').innerHTML=`<div class="auth"><h1>Your data is safe.</h1><p class="hint">We couldn’t load it. No changes have been saved.</p><p class="error">${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div>`;}
 if(!preview && 'serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
-if(!preview){let syncing=false;async function syncVisible(){if(syncing||busy||!state||document.visibilityState!=='visible'||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;syncing=true;try{if(view==='analytics')await refreshSupport();await load();await refreshSocial();}catch{}finally{syncing=false;}}setInterval(syncVisible,30000);document.addEventListener('visibilitychange',syncVisible);}
+if(!preview){let syncing=false;async function syncVisible(){if(syncing||busy||!state||document.visibilityState!=='visible'||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;syncing=true;try{if(view==='analytics')await refreshSupport();if(view==='clients'){if(!ownerWorkspace.draft&&!ownerWorkspace.loading)await refreshOwnerView();return;}await load();await refreshSocial();}catch{}finally{syncing=false;}}setInterval(syncVisible,30000);document.addEventListener('visibilitychange',syncVisible);}
 boot();
 })();

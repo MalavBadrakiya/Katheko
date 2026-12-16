@@ -306,3 +306,44 @@ test('habit icons default to the diamond and persist through edit', async () => 
   assert.equal(require('./v2-core').habitIcon('☾').id, 'moon');
   assert.equal(require('./v2-core').habitIcon('unused').id, 'diamond');
 });
+
+test('sample owner workspace lists clients and separates unsent drafts from published notes', async () => {
+  const a = app(true, undefined, new URL('http://localhost/app/?owner=1'));
+  await click(a, 'nav', {view:'clients'});
+  assert.match(a.root.innerHTML, /Owner workspace/);
+  assert.match(a.root.innerHTML, /Email verification pending/);
+  await click(a, 'owner-client', {id:'sample-2'});
+  assert.match(a.root.innerHTML, /This person hasn’t shared a habit/);
+  assert.match(a.root.innerHTML, /Personal Support must be active to publish/);
+  await click(a, 'owner-client', {id:'sample-1'});
+  assert.match(a.root.innerHTML, /Read 20 minutes/);
+  assert.match(a.root.innerHTML, /week streak/);
+  await click(a, 'owner-new-draft');
+  assert.match(a.root.innerHTML, /Save private draft/);
+  const form = {
+    dataset: {form:'owner-draft'},
+    fields: {kind:'reflection',title:'Weekly review',body:'Try an easier cue.',resource_url:''},
+    closest() { return this; },
+    querySelector() { return {}; }
+  };
+  await a.events.submit({ target: form, preventDefault() {} });
+  assert.match(a.root.innerHTML, /Weekly review/);
+  const draft = a.root.innerHTML.match(/data-do="owner-publish" data-id="([^"]+)"/);
+  assert.ok(draft);
+  await click(a, 'owner-publish', {id:draft[1]});
+  assert.match(a.root.innerHTML, /Published to client/);
+  assert.doesNotMatch(a.root.innerHTML, /data-do="owner-publish"/);
+});
+
+test('members can opt in and stop sharing an individual habit with Malav', async () => {
+  const a = app();
+  await click(a, 'nav', {view:'profile'});
+  assert.doesNotMatch(a.root.innerHTML, /data-view="clients"/);
+  await click(a, 'owner-share');
+  assert.match(a.editor.innerHTML, /Read 20 minutes · Share with Malav/);
+  await click(a, 'owner-share-toggle', {id:'habit-0'});
+  assert.match(a.editor.innerHTML, /Read 20 minutes · Stop sharing/);
+  assert.match(a.editor.innerHTML, /Move your body · Share with Malav/);
+  await click(a, 'owner-share-toggle', {id:'habit-0'});
+  assert.match(a.editor.innerHTML, /Read 20 minutes · Share with Malav/);
+});
